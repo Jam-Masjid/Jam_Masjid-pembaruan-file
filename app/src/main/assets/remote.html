@@ -131,16 +131,76 @@
     @media (max-width: 560px) {
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
+    :root {
+      --bg:#081e22;--card:#112f32;--card-2:#183c3c;--text:#eef6f1;
+      --muted:#b9d1cb;--accent:#63d6a9;--gold:#edd099;--border:#355750;
+    }
+    body{padding:16px 14px 50px;background:radial-gradient(ellipse at top,#163f3a,#081e22 520px);}
+    header{background:#133934;border:1px solid #42685b;border-radius:20px;padding:20px;margin-bottom:12px;}
+    header h1{font-size:1.45rem;letter-spacing:-.025em;}
+    header p{color:var(--muted);line-height:1.5;}
+    .card{border-radius:17px;padding:18px;box-shadow:0 8px 20px #061a1b50;}
+    .card h2{font-size:1.05rem;color:#f2d6a2;padding-bottom:10px;}
+    .card h3{color:#b6e7d5;}
+    input,select,textarea{background:#0b2528;border-color:#46675e;border-radius:11px;padding:12px;min-height:44px;}
+    input:focus,select:focus,textarea:focus{outline:2px solid #63d6a9;outline-offset:1px;}
+    button{min-height:44px;border-radius:11px;padding:11px 16px;transition:background .16s,opacity .16s;}
+    button.secondary{background:#244a45;border-color:#47716a;} button.gold{background:var(--gold);color:#16362e;}
+    button:disabled{opacity:.45;cursor:not-allowed;}
+    .status-box{background:#0a2224;border-color:#365851;line-height:1.5;overflow-wrap:anywhere;}
+    .mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:14px;background:#0b2628;border:1px solid #365851;position:sticky;top:4px;z-index:10;margin-bottom:15px;}
+    .mode-switch button{background:transparent;color:var(--muted);}
+    .mode-switch button.active{background:#63d6a9;color:#103b2c;}
+    #onlinePanel[hidden],#localPanel[hidden]{display:none;}
+    .cloud-status-line{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+    #cloudTV{padding:5px 10px;background:#24443f;color:#d6eadf;font-weight:700;border-radius:999px;font-size:.75rem;}
+    .cloud-help{font-size:.84rem;color:var(--muted);line-height:1.5;}
+    .online-note{font-size:.85rem;color:var(--muted);line-height:1.45;margin:10px 0;}
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>📡 Remote Pairing Smart Masjid V2</h1>
-      <p>Atur jadwal salat, laporan kas, petugas Jumat, teks berjalan, & upload foto langsung ke TV/Layar Masjid.</p>
+      <h1>Remot Masjid</h1>
+      <p>Kelola informasi dan layar masjid dari Wi-Fi lokal atau internet.</p>
       <div id="connBadge" class="badge-status">Belum Terhubung</div>
     </header>
 
+    <nav class="mode-switch" aria-label="Mode koneksi">
+      <button id="localTab" type="button" class="active" aria-pressed="true" onclick="setMode('local')">Wi-Fi lokal</button>
+      <button id="onlineTab" type="button" aria-pressed="false" onclick="setMode('online')">Online</button>
+    </nav>
+    <section id="onlinePanel" hidden>
+      <div class="card">
+        <div class="cloud-status-line"><h2>Koneksi Cloudflare</h2><span id="cloudTV">Belum terhubung</span></div>
+        <label for="cloudUrl">Alamat Worker HTTPS</label>
+        <input id="cloudUrl" type="url" placeholder="https://jam-masjid-relay.…workers.dev" autocomplete="url">
+        <label for="cloudToken">Token REMOTE_TOKEN</label>
+        <input id="cloudToken" type="password" autocomplete="off" placeholder="Masukkan token remot">
+        <p class="cloud-help">Token online berbeda dari PIN lokal. Untuk keamanan, token tidak disimpan di browser.</p>
+        <div class="btn-row"><button id="cloudConnect" type="button" onclick="loadCloud()">Hubungkan / Muat ulang</button></div>
+        <div id="cloudMessage" class="status-box" role="status">Atur Worker dan hubungkan TV terlebih dahulu.</div>
+      </div>
+      <div class="card" id="cloudEditor" hidden>
+        <h2>Informasi masjid dari jarak jauh</h2>
+        <div id="cloudMosque" class="cloud-help"></div>
+        <label for="c_announcement">Pengumuman</label><textarea id="c_announcement" maxlength="6000" rows="5"></textarea>
+        <label for="c_message">Teks berjalan</label><textarea id="c_message" maxlength="2000"></textarea>
+        <label for="c_report">Laporan / informasi</label><textarea id="c_report" maxlength="6000" rows="4"></textarea>
+        <label for="c_displayMode">Mode layar</label>
+        <select id="c_displayMode"><option value="background">Jam & foto latar</option><option value="info">Slide informasi</option><option value="youtube">YouTube (URL yang sudah diatur)</option><option value="auto">Otomatis bergantian</option></select>
+        <h3>Petugas Jumat</h3>
+        <div class="grid-2"><div><label for="c_jumatKhatib">Khatib</label><input id="c_jumatKhatib" maxlength="200"></div><div><label for="c_jumatImam">Imam</label><input id="c_jumatImam" maxlength="200"></div><div><label for="c_jumatMuadzin">Muadzin</label><input id="c_jumatMuadzin" maxlength="200"></div><div><label for="c_jumatTema">Tema</label><input id="c_jumatTema" maxlength="500"></div></div>
+        <h3>Jadwal kajian</h3>
+        <div class="grid-2"><div><label for="c_pengajianTanggal">Tanggal</label><input id="c_pengajianTanggal" type="date"></div><div><label for="c_pengajianJam">Jam</label><input id="c_pengajianJam" maxlength="30"></div></div>
+        <label for="c_pengajianPenceramah">Penceramah</label><input id="c_pengajianPenceramah" maxlength="200">
+        <label for="c_pengajianTema">Tema kajian</label><input id="c_pengajianTema" maxlength="500">
+        <p class="online-note">Perubahan hanya dikirim untuk kolom yang diedit. Jika TV offline, pesan mengantre sampai tersambung kembali. Foto dan jadwal salat tetap melalui Wi-Fi lokal.</p>
+        <button id="cloudSend" type="button" onclick="sendCloud()">Kirim perubahan ke TV</button>
+        <div class="status-box" id="cloudDelivery" role="status">Belum ada perubahan dikirim.</div>
+      </div>
+    </section>
+    <section id="localPanel">
     <!-- KARTU PAIRING -->
     <div class="card">
       <h2>1. Pairing Perangkat Jam Masjid</h2>
@@ -384,6 +444,7 @@
         <div id="saveStatus" class="status-box">Siap menyimpan pengaturan.</div>
       </div>
     </div>
+  </section>
   </div>
 
   <script>
@@ -395,22 +456,28 @@
     const pinInp = el('pairingPin');
 
     // Auto-isi jika dibuka langsung dari http://IP-TV:8081/remote
-    if (location.protocol.startsWith('http') && location.host && !location.host.includes('127.0.0.1')) {
+    if (location.protocol === 'http:' && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname) && location.hostname !== '127.0.0.1') {
       urlInp.value = location.origin;
     } else {
-      urlInp.value = localStorage.getItem(KEY_URL) || 'http://192.168.1.50:8081';
+      urlInp.value = localStorage.getItem(KEY_URL) || '';
     }
     pinInp.value = new URLSearchParams(location.search).get('pin') || localStorage.getItem(KEY_PIN) || '';
 
     function normalizeUrl(raw) {
-      let u = (raw || '').trim().replace(/\/+$/, '');
+      let u = (raw || '').trim();
       if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u;
-      if (u && !/:\d+$/.test(u)) u = u + ':8081';
-      return u;
+      if (!u) return '';
+      try {
+        const url = new URL(u);
+        if (url.protocol !== 'http:' || url.username || url.password || !/^\d{1,3}(\.\d{1,3}){3}$/.test(url.hostname)) return '';
+        if (!url.port) url.port = '8081';
+        return url.origin;
+      } catch (_) { return ''; }
     }
 
     function getBaseUrl() {
       const clean = normalizeUrl(urlInp.value);
+      if (!clean) return '';
       urlInp.value = clean;
       localStorage.setItem(KEY_URL, clean);
       return clean;
@@ -483,7 +550,7 @@ Detail: ${err.message}`;
     async function scanLocalNetwork() {
       const current = getBaseUrl();
       const match = current.match(/(\d+\.\d+\.\d+)\.\d+/);
-      const subnet = match ? match[1] : '192.168.1';
+      const subnet = window.localSubnet || (match ? match[1] : '192.168.1');
       el('pairStatus').textContent = `Memindai jaringan ${subnet}.1 - ${subnet}.254 pada port 8081 ...`;
 
       const found = [];
@@ -654,6 +721,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
 
     async function loadAllConfig() {
       const base = getBaseUrl();
+      if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
       try {
         const res = await fetch(base + '/api/config?t=' + Date.now(), { headers: headers() });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -667,6 +735,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
 
     async function saveAllConfig() {
       const base = getBaseUrl();
+      if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
       el('saveStatus').textContent = 'Menyimpan pengaturan ke TV Masjid...';
       const payload = {
         mosque: el('mosque').value.trim() || 'Masjid Nurul Himmah',
@@ -678,9 +747,9 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         youtube: el('youtube').value.trim(),
         backgroundUrl: el('backgroundUrl').value.trim(),
         scheduleMode: el('scheduleMode').value,
-        latitude: Number(el('latitude').value) || -7.2575,
-        longitude: Number(el('longitude').value) || 112.7521,
-        timezone: Number(el('timezone').value) || 7,
+        latitude: el('latitude').value.trim() === '' ? -7.2575 : Number(el('latitude').value),
+        longitude: el('longitude').value.trim() === '' ? 112.7521 : Number(el('longitude').value),
+        timezone: el('timezone').value.trim() === '' ? 7 : Number(el('timezone').value),
         hijriOffset: Number(el('hijriOffset').value) || 0,
         times: [0,1,2,3,4,5].map(i => el('t' + i).value || '00:00'),
         iq: [0,1,2,3,4,5].map(i => String(el('iq' + i).value || '0')),
@@ -756,6 +825,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         return;
       }
       const base = getBaseUrl();
+      if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
       let success = 0;
       for (let idx = 0; idx < files.length; idx++) {
         el('uploadStatus').textContent = `Mengompres & mengunggah foto ${idx + 1} dari ${files.length}...`;
@@ -784,6 +854,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
 
     async function refreshPhotos() {
       const base = getBaseUrl();
+      if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
       try {
         const res = await fetch(base + '/api/photos?t=' + Date.now(), { headers: headers() });
         const json = await res.json();
@@ -798,6 +869,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
 
     async function deletePhoto(id) {
       const base = getBaseUrl();
+      if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
       try {
         const res = await fetch(base + '/api/photos/delete', {
           method: 'POST',
@@ -831,6 +903,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
 
     async function sendAction(action) {
       const base = getBaseUrl();
+      if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
       try {
         const res = await fetch(base + '/api/action', {
           method: 'POST',
@@ -845,9 +918,127 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     }
 
     // Otomatis coba pairing jika dibuka langsung dari server TV
-    if (location.protocol.startsWith('http') && location.host && !location.host.includes('127.0.0.1')) {
+    if (location.protocol === 'http:' && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname) && location.hostname !== '127.0.0.1') {
       if (pinInp.value) pairDevice();
+    }
+
+    // Online relay: separate secret and flow from LAN PIN. Never send cloud secret to LAN.
+    const cloudFields = ['announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
+    let onlineBase = null, cloudPendingId = null, cloudTimer = null, cloudBusy = false;
+    let cloudSession = null;
+    el('cloudUrl').value = localStorage.getItem('masjid.cloud.url') || '';
+    function setMode(mode) {
+      const cloud = mode === 'online';
+      el('onlinePanel').hidden = !cloud; el('localPanel').hidden = cloud;
+      for (const [id,active] of [['localTab',!cloud],['onlineTab',cloud]]) {
+        el(id).classList.toggle('active',active);
+        el(id).setAttribute('aria-pressed',String(active));
+      }
+      el('connBadge').hidden = cloud;
+      if (cloud) { if (cloudSession) pollCloud(); }
+      else if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer=null; }
+    }
+    function cloudCredentials() {
+      const url=new URL(el('cloudUrl').value.trim());
+      if(url.protocol!=='https:' || url.username || url.password || url.pathname!=='/' || url.search || url.hash || url.port) throw new Error('Gunakan alamat HTTPS Worker tanpa path.');
+      const secret=el('cloudToken').value.trim();
+      if(!/^[a-zA-Z0-9_-]{32,256}$/.test(secret)) throw new Error('Token online minimal 32 karakter.');
+      return {base:url.origin,secret};
+    }
+    async function cloudRequest(session,path,body) {
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),12000);
+      try {
+        const res=await fetch(session.base+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+session.secret,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error',signal:controller.signal});
+        const data=await res.json();
+        if(!res.ok || !data.ok) throw new Error(data.error || 'HTTP '+res.status);
+        return data;
+      } finally { clearTimeout(timer); }
+    }
+    function renderCloudState(data) {
+      el('cloudTV').textContent=data.online?'TV online':'TV offline';
+      el('cloudTV').style.background=data.online?'#146044':'#554832';
+      const applied = data.applied && data.applied.id === cloudPendingId;
+      if(applied) {
+        el('cloudDelivery').textContent='Terkonfirmasi — TV telah menyimpan perubahan.';
+        cloudPendingId=null;
+      } else if(data.pending) {
+        el('cloudDelivery').textContent='Menunggu TV menerima dan mengonfirmasi perubahan.';
+      } else if(cloudPendingId) {
+        el('cloudDelivery').textContent='Kode pengiriman belum terkonfirmasi. Muat ulang untuk memeriksa.';
+      }
+      el('cloudSend').disabled=!!data.pending || !onlineBase || cloudBusy;
+      cloudFields.forEach(key => el('c_'+key).disabled=!!data.pending);
+      return applied;
+    }
+    function fillCloud(data) {
+      onlineBase = {};
+      for (const key of cloudFields) {
+        const value=data.config[key] ?? '';
+        onlineBase[key]=value;
+        el('c_'+key).value=value;
+      }
+      el('cloudMosque').textContent=data.config.mosque || 'Jam Masjid';
+      el('cloudEditor').hidden=false;
+    }
+    function scheduleCloudPoll() {
+      clearTimeout(cloudTimer);
+      if(!el('onlinePanel').hidden && cloudSession) cloudTimer=setTimeout(pollCloud,10000);
+    }
+    async function pollCloud() {
+      if(cloudBusy || !cloudSession || el('onlinePanel').hidden) { scheduleCloudPoll(); return; }
+      const session=cloudSession;
+      try {
+        const data=await cloudRequest(session,'/remote/state');
+        if(session!==cloudSession) return;
+        const applied=renderCloudState(data);
+        if((applied || !onlineBase) && data.config) { fillCloud(data); renderCloudState(data); }
+      } catch (_) {
+        if(session===cloudSession) {
+          el('cloudTV').textContent='Koneksi terputus';
+          el('cloudSend').disabled=true;
+        }
+      } finally { scheduleCloudPoll(); }
+    }
+    async function loadCloud() {
+      if(cloudBusy) return;
+      cloudBusy=true; el('cloudConnect').disabled=true; el('cloudSend').disabled=true;
+      clearTimeout(cloudTimer);
+      try {
+        const session=cloudCredentials();
+        if (!cloudSession || cloudSession.base !== session.base || cloudSession.secret !== session.secret) cloudPendingId=null;
+        cloudSession=session; onlineBase=null; el('cloudEditor').hidden=true;
+        const data=await cloudRequest(session,'/remote/state');
+        localStorage.setItem('masjid.cloud.url',session.base);
+        if(!data.config) { el('cloudMessage').textContent='Worker aktif. Menunggu TV menyinkronkan data pertama.'; }
+        else { fillCloud(data); el('cloudMessage').textContent='Worker terhubung. Data terbaru dari TV berhasil dimuat.'; }
+        cloudBusy=false; renderCloudState(data); scheduleCloudPoll();
+      } catch (err) {
+        cloudSession=null; onlineBase=null; el('cloudEditor').hidden=true; el('cloudTV').textContent='Gagal terhubung';
+        el('cloudMessage').textContent=err.message;
+      } finally { cloudBusy=false; el('cloudConnect').disabled=false; }
+    }
+    async function sendCloud() {
+      if(cloudBusy || !onlineBase || !cloudSession) return;
+      cloudBusy=true; el('cloudSend').disabled=true; el('cloudConnect').disabled=true;
+      try {
+        const patch={},base={};
+        for(const key of cloudFields) {
+          const value=el('c_'+key).value;
+          if(value!==onlineBase[key]) { patch[key]=value; base[key]=onlineBase[key]; }
+        }
+        if(!Object.keys(patch).length) { el('cloudDelivery').textContent='Tidak ada perubahan.'; el('cloudSend').disabled=false; return; }
+        const res=await cloudRequest(cloudSession,'/remote/update',{patch,base});
+        cloudPendingId=res.id;
+        cloudFields.forEach(key => el('c_'+key).disabled=true);
+        el('cloudDelivery').textContent='Terkirim ke antrean Cloudflare. Belum dikonfirmasi TV.';
+      } catch(err) {
+        el('cloudDelivery').textContent='Belum terkonfirmasi: '+err.message+' — cek status melalui Muat ulang.';
+      } finally {
+        cloudBusy=false; el('cloudConnect').disabled=false; scheduleCloudPoll();
+      }
     }
   </script>
 </body>
 </html>
+

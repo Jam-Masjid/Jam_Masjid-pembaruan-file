@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - master
+      - development/modern-online
 
 permissions:
   contents: read
@@ -16,6 +17,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Test Cloudflare relay
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run relay contract tests
+        run: node --test cloudflare/worker.test.mjs
 
       - name: Setup Java 17
         uses: actions/setup-java@v4

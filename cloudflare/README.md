@@ -1,4 +1,4 @@
-# Menyalakan Jam Masjid online (satu TV per Worker)
+# Menyalakan Jam Masjid online (satu TV per Worker) — pairing otomatis
 
 Fitur online bersifat opsional. APK Jam Masjid tetap menjalankan jam, jadwal, gambar dan API Wi-Fi secara lokal tanpa internet. Relay ini **bukan Cloudflare Tunnel**: tidak perlu membuka port 8081 atau IP publik dan tidak meneruskan API lokal ke internet. TV mengirim snapshot teks dan mengambil antrean menggunakan HTTPS setiap 15 detik saat aplikasi hidup. Konfirmasi terlihat di remot setelah siklus berikutnya.
 
@@ -28,20 +28,24 @@ Simpan token di password manager, bukan di GitHub.
 Buka GitHub Actions masing-masing repo, pilih workflow build Android, klik Run workflow, pilih branch development/modern-online. Unduh artifact APK setelah build sukses. Gunakan dua APK dari branch yang sama.
 **APK debug mungkin memiliki tanda tangan berbeda dari APK lama. Cadangkan data terlebih dahulu; jangan copot aplikasi lama tanpa cadangan.** Paket Android dan lokasi data asli tidak diubah.
 
-- Di TV: buka pengaturan dari nama masjid, tekan **Atur koneksi online**, masukkan URL Worker dan TV_TOKEN. TV harus menyala, aplikasi dibuka, internet berfungsi. Token tersimpan dalam preferensi privat perangkat.
-- Di HP: buka Remot Masjid, pilih **Online**, masukkan URL Worker yang sama dan REMOTE_TOKEN, tekan Hubungkan / Muat ulang.
+- Di TV: buka pengaturan dari nama masjid, tekan **Atur koneksi online**. Alamat Worker otomatis terisi (`https://jam-masjid-relay.donyfar90.workers.dev`). Masukkan **TV_TOKEN sekali** dan simpan; bila versi sebelumnya sudah diaktifkan, pengaturan lama tetap dipakai. TV harus menyala, aplikasi dibuka, internet berfungsi. TV mencoba kembali setiap 15 detik tanpa pengaturan ulang.
+- Di HP Android: sambungkan ke Wi-Fi yang sama, buka Remot Masjid. Pada jaringan IPv4 /24 yang dikenali, pencarian TV berjalan otomatis. Jika tidak ditemukan, tekan Cari Otomatis atau masukkan IP di TV. Masukkan PIN lokal yang tampil di TV, lalu tekan **Hubungkan & Pairing**.
+- Cocokkan kode 12 heksadesimal di HP dengan kode pada dialog TV. Tekan **Izinkan** di TV hanya untuk HP yang dikenal. HP akan memperoleh akses online dan membuka tab Online otomatis. Tidak perlu memasukkan REMOTE_TOKEN. Pairing memerlukan internet di kedua perangkat pada saat aktivasi.
+- Aplikasi HP menyimpan credential per perangkat dalam penyimpanan privat non-backup, dan membuka tab Online kembali setelah restart. Jika internet putus, pilih Wi-Fi lokal untuk kontrol lokal; akses online mencoba kembali ketika koneksi tersedia. Jika alamat IP TV berubah, pencarian Wi-Fi bisa membantu. Pada jaringan guest/AP isolation atau bukan /24, deteksi otomatis dapat gagal.
+- REMOTE_TOKEN utama yang ada di Cloudflare masih berlaku sebagai cadangan: pada tab Online isi token manual dan tekan Hubungkan. Browser /remote hanya mendukung cara manual; APK Android mendukung pairing otomatis.
+- Cabut akses semua HP hasil pairing dari pengaturan TV: **Atur koneksi online → Kelola akses remot → Cabut akses semua HP hasil pairing**. Ini tidak membatalkan perintah yang sudah masuk antrean dan tidak mencabut REMOTE_TOKEN utama; putar token utama melalui Cloudflare bila perlu. Batas 20 HP per Worker.
 - Edit pengumuman, running text, laporan, petugas Jumat, kajian, atau mode layar. Pilih mode Slide informasi atau Otomatis agar pengumuman tampil. Tekan Kirim perubahan ke TV.
 - Status "Terkirim ke antrean" belum berarti TV menerima. Tunggu sampai "Terkonfirmasi". Jika TV offline perubahan tetap mengantre; satu perubahan menunggu pada satu waktu. Jika terjadi konflik, muat ulang sebelum mengedit kembali.
 - Foto, jadwal salat, pengaturan kas, dan aksi cepat tetap dalam mode Wi-Fi lokal. Satu Worker ini khusus satu masjid/TV; jangan memasang token TV yang sama ke beberapa layar.
 - Beban polling kira-kira 5.760 permintaan TV per 24 jam, ditambah permintaan HP. Periksa kuota dan penggunaan Cloudflare akun Anda. Tidak ada jaminan biaya nol.
 
 ## Keamanan & pemeriksaan
-Secret TV dan remot terpisah; request tanpa credential yang cocok ditolak. Data yang diteruskan dibatasi ke kolom teks dan mode; tidak mencakup PIN LAN, foto, atau kredensial. Token dapat diganti lewat Settings Worker, kemudian isi ulang pada perangkat. Cloudflare menyimpan snapshot terakhir dan satu antrean. Jangan kirim data yang bersifat pribadi atau rahasia. Data lokal yang berubah pada kolom yang sama setelah snapshot terakhir dapat tertimpa patch online yang sudah diterima dalam antrean; gunakan satu pengelola aktif selama pengujian.
+Secret TV dan remot terpisah; request tanpa credential yang cocok ditolak. Pairing otomatis hanya mengirim SHA-256 credential acak 256-bit melalui LAN setelah verifikasi PIN; TV meminta persetujuan pengurus dengan fingerprint yang sama. TV mengirim hash ke Worker via HTTPS menggunakan TV_TOKEN. HP menyimpan credential sendiri, sehingga token TV dan token utama remot tidak dikirim di LAN. Worker menyimpan hash per HP, tidak mengembalikannya pada snapshot atau membocorkan credential. PIN lokal tetap bagian dari protokol Wi-Fi lama yang tidak terenkripsi; hanya lakukan pairing di jaringan tepercaya dan cocokkan fingerprint di kedua layar. Data yang diteruskan dibatasi ke kolom teks dan mode; tidak mencakup PIN LAN, foto, atau kredensial. Token dapat diganti lewat Settings Worker, kemudian isi ulang pada perangkat. Cloudflare menyimpan snapshot terakhir dan satu antrean. Jangan kirim data yang bersifat pribadi atau rahasia. Data lokal yang berubah pada kolom yang sama setelah snapshot terakhir dapat tertimpa patch online yang sudah diterima dalam antrean; gunakan satu pengelola aktif selama pengujian.
 
 ```sh
-node --test worker.test.mjs
+node --test *.test.mjs
 ```
-Tes lokal menggunakan mock penyimpanan SQLite untuk menguji autentikasi, whitelist, konflik, antrean dan ACK. Ini bukan pengujian deployment Cloudflare sungguhan. Uji pada TV/HP sebelum menggabungkan branch.
+Tes lokal menggunakan mock penyimpanan SQLite serta DOM/fetch/WebView bridge untuk menguji autentikasi, whitelist, konflik, antrean, ACK, pemberian dan pencabutan akses HP, pairing, dan koneksi ulang. Ini bukan pengujian deployment Cloudflare sungguhan. Uji pada TV/HP sebelum menggabungkan branch.
 
 Rujukan:
 - https://developers.cloudflare.com/workers/ci-cd/builds/configuration/

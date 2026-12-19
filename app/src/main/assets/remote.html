@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: http: https:; connect-src http: https:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Remote Pairing - Smart Masjid V2</title>
@@ -174,12 +175,12 @@
       <div class="card">
         <div class="cloud-status-line"><h2>Koneksi Cloudflare</h2><span id="cloudTV">Belum terhubung</span></div>
         <label for="cloudUrl">Alamat Worker HTTPS</label>
-        <input id="cloudUrl" type="url" placeholder="https://jam-masjid-relay.…workers.dev" autocomplete="url">
-        <label for="cloudToken">Token REMOTE_TOKEN</label>
-        <input id="cloudToken" type="password" autocomplete="off" placeholder="Masukkan token remot">
-        <p class="cloud-help">Token online berbeda dari PIN lokal. Untuk keamanan, token tidak disimpan di browser.</p>
-        <div class="btn-row"><button id="cloudConnect" type="button" onclick="loadCloud()">Hubungkan / Muat ulang</button></div>
-        <div id="cloudMessage" class="status-box" role="status">Atur Worker dan hubungkan TV terlebih dahulu.</div>
+        <input id="cloudUrl" type="url" placeholder="https://jam-masjid-relay.donyfar90.workers.dev" autocomplete="url">
+        <label for="cloudToken">Token manual (opsional, cadangan)</label>
+        <input id="cloudToken" type="password" autocomplete="off" placeholder="Tidak perlu jika sudah pairing">
+        <p class="cloud-help" id="cloudHelp">Pairing melalui Wi-Fi dan persetujuan TV mengaktifkan akses online. Token utama hanya diperlukan sebagai cadangan.</p>
+        <div class="btn-row"><button id="cloudConnect" type="button" onclick="loadCloud()">Hubungkan / Muat ulang</button><button id="cloudForget" type="button" class="secondary" onclick="forgetCloud()" hidden>Lupakan koneksi HP</button></div>
+        <div id="cloudMessage" class="status-box" role="status">Aktifkan TV, lalu pairing satu kali melalui Wi-Fi.</div>
       </div>
       <div class="card" id="cloudEditor" hidden>
         <h2>Informasi masjid dari jarak jauh</h2>
@@ -218,7 +219,7 @@
         <button type="button" class="gold" onclick="pairDevice()">🔗 Hubungkan & Pairing</button>
         <button type="button" class="secondary" onclick="scanLocalNetwork()">🔍 Cari Otomatis di Wi-Fi</button>
       </div>
-      <div id="pairStatus" class="status-box">Masukkan IP TV Masjid dan PIN Pairing, lalu klik Hubungkan & Pairing.</div>
+      <div id="pairStatus" class="status-box">Cari TV otomatis di Wi-Fi, masukkan PIN TV, lalu klik Hubungkan & Pairing.</div>
     </div>
 
     <!-- PANEL PENGATURAN (MUNCUL SETELAH TERHUBUNG / BISA LANGSUNG DIPAKAI) -->
@@ -511,7 +512,9 @@
       el('scheduleMode').value = 'auto';
     }
 
-    async function pairDevice() {
+    let localPairBusy = false, localScanBusy = false;
+    async function pairDevice({allowCloud=true}={}) {
+      if (localPairBusy) return false;
       const base = getBaseUrl();
       const pin = getPin();
       if (!base) {
@@ -523,34 +526,57 @@
         el('pairStatus').textContent = 'Masukkan PIN Pairing 4–8 angka yang tampil di layar Jam Masjid.';
         return;
       }
+      localPairBusy=true;
       el('pairStatus').textContent = 'Menghubungkan ke ' + base + ' ...';
+      let candidate=null;
       try {
-        const res = await fetch(base + '/api/pair', {
+        if (allowCloud && !cloudSession && !pairingCloud && nativeCloud) {
+          candidate=JSON.parse(nativeCloud.newPairing());
+        }
+        const res = await timedFetch(base + '/api/pair', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin })
-        });
+          body: JSON.stringify(candidate ? {pin,cloudHash:candidate.hash} : {pin}),
+          redirect:'error'
+        }, 6000);
         const data = await res.json();
         if (!res.ok || !data.paired) {
           setConnectedBadge(false, 'Pairing Gagal');
           el('pairStatus').textContent = 'Gagal Pairing: ' + (data.error || 'PIN salah atau server tidak merespons');
           return;
         }
-        setConnectedBadge(true, 'Terhubung: ' + (data.mosque || base));
+        setConnectedBadge(true, 'Lokal: ' + (data.mosque || base));
         el('pairStatus').textContent = 'Berhasil pairing dengan ' + (data.mosque || 'Smart Masjid') + ' (' + base + ')!';
+        if (candidate && data.cloudPairPending) {
+          activatePairedCloud(candidate);
+        } else if (candidate) {
+          el('pairStatus').textContent += '\nOnline belum siap. Aktifkan TV dengan TV_TOKEN, atau tunggu permintaan pairing sebelumnya selesai, lalu ulangi pairing.';
+        }
         await loadAllConfig();
+        return true;
       } catch (err) {
         setConnectedBadge(false, 'Tidak Terhubung');
         el('pairStatus').textContent = `Tidak dapat menjangkau ${base}.
 Pastikan HP dan TV terhubung ke Wi-Fi yang sama dan aplikasi Jam Masjid terbuka.
 Detail: ${err.message}`;
-      }
+        return false;
+      } finally { localPairBusy=false; }
     }
 
-    async function scanLocalNetwork() {
+    async function timedFetch(url, options={}, timeout=10000) {
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),timeout);
+      try { return await fetch(url,{...options,signal:controller.signal}); }
+      finally { clearTimeout(timer); }
+    }
+
+    async function scanLocalNetwork({automatic=false}={}) {
+      if(localScanBusy) return;
+      localScanBusy=true;
       const current = getBaseUrl();
       const match = current.match(/(\d+\.\d+\.\d+)\.\d+/);
-      const subnet = window.localSubnet || (match ? match[1] : '192.168.1');
+      const subnet = window.localSubnet || (match ? match[1] : (!automatic ? '192.168.1' : ''));
+      if(!subnet) { localScanBusy=false; return; }
       el('pairStatus').textContent = `Memindai jaringan ${subnet}.1 - ${subnet}.254 pada port 8081 ...`;
 
       const found = [];
@@ -567,7 +593,7 @@ Detail: ${err.message}`;
                 const r = await fetch(candidate + '/api/ping', { signal: ctrl.signal });
                 if (r.ok) {
                   const info = await r.json();
-                  if (info && info.ok) found.push({ url: candidate, mosque: info.mosque || 'Smart Masjid' });
+                  if (info && info.ok && info.app === 'Smart Masjid V2' && info.port === 8081) found.push({ url: candidate, mosque: info.mosque || 'Smart Masjid' });
                 }
               } catch (e) {}
               clearTimeout(timer);
@@ -583,9 +609,11 @@ Detail: ${err.message}`;
         localStorage.setItem(KEY_URL, found[0].url);
         el('pairStatus').textContent = `Ditemukan: ${found[0].mosque} di ${found[0].url}
 Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
+        if (automatic && current === found[0].url && /^\d{4,8}$/.test(pinInp.value.trim())) await pairDevice({allowCloud:false});
       } else {
         el('pairStatus').textContent = `Tidak ditemukan otomatis di subnet ${subnet}.x. Cek IP di menu Pengaturan TV Masjid lalu ketik manual.`;
       }
+      localScanBusy=false;
     }
 
     function fillConfigForm(cfg) {
@@ -729,7 +757,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         fillConfigForm(cfg);
         setConnectedBadge(true, 'Terhubung: ' + (cfg.mosque || base));
       } catch (err) {
-        el('pairStatus').textContent = 'Gagal memuat data: ' + err.message;
+        if(!pairingCloud) el('pairStatus').textContent = 'Gagal memuat data: ' + err.message;
       }
     }
 
@@ -893,12 +921,18 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         wrap.innerHTML = '<div style="font-size:0.8rem;color:#94a3b8;">Belum ada foto tersimpan di TV.</div>';
         return;
       }
-      wrap.innerHTML = photos.map(p => `
-        <div class="photo-item">
-          <img src="${base}${p.url}" alt="${p.id}" loading="lazy" />
-          <button type="button" class="danger" onclick="deletePhoto('${p.id}')">Hapus</button>
-        </div>
-      `).join('');
+      wrap.replaceChildren();
+      for (const p of photos) {
+        if (!p || typeof p.id !== 'string' || typeof p.url !== 'string') continue;
+        let imageUrl;
+        try { imageUrl = new URL(p.url,base); } catch (_) { continue; }
+        if (imageUrl.origin !== base || !imageUrl.pathname.startsWith('/photos/')) continue;
+        const item=document.createElement('div'); item.className='photo-item';
+        const img=document.createElement('img'); img.src=imageUrl.href; img.alt=p.id; img.loading='lazy';
+        const button=document.createElement('button'); button.type='button'; button.className='danger'; button.textContent='Hapus';
+        button.addEventListener('click',()=>deletePhoto(p.id));
+        item.append(img,button); wrap.append(item);
+      }
     }
 
     async function sendAction(action) {
@@ -917,16 +951,22 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       }
     }
 
-    // Otomatis coba pairing jika dibuka langsung dari server TV
-    if (location.protocol === 'http:' && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname) && location.hostname !== '127.0.0.1') {
-      if (pinInp.value) pairDevice();
-    }
-
-    // Online relay: separate secret and flow from LAN PIN. Never send cloud secret to LAN.
+    // Online pairing: only a hash travels across LAN; raw credential stays in HP and HTTPS.
+    const DEFAULT_CLOUD = 'https://jam-masjid-relay.donyfar90.workers.dev';
+    const nativeCloud = typeof window.RemotCloud === 'object' ? window.RemotCloud : null;
+    let pairingCloud=false;
     const cloudFields = ['announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
-    let onlineBase = null, cloudPendingId = null, cloudTimer = null, cloudBusy = false;
+    let onlineBase = null, cloudPendingId = null, cloudTimer = null, cloudBusy = false, cloudPollBusy = false;
     let cloudSession = null;
-    el('cloudUrl').value = localStorage.getItem('masjid.cloud.url') || '';
+    let remembered=null;
+    if(nativeCloud) {
+      try { const saved=JSON.parse(nativeCloud.load()); if(saved.base && saved.secret) remembered=saved; } catch (_) {}
+      el('cloudHelp').textContent='Pairing Wi-Fi memberi akses online setelah persetujuan TV. Kunci HP disimpan privat di aplikasi.';
+      el('cloudForget').hidden=false;
+    }
+    el('cloudUrl').value = remembered?.base || localStorage.getItem('masjid.cloud.url') || DEFAULT_CLOUD;
+    if(remembered) cloudSession=remembered;
+
     function setMode(mode) {
       const cloud = mode === 'online';
       el('onlinePanel').hidden = !cloud; el('localPanel').hidden = cloud;
@@ -936,12 +976,18 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       }
       el('connBadge').hidden = cloud;
       if (cloud) { if (cloudSession) pollCloud(); }
-      else if (cloudTimer) { clearTimeout(cloudTimer); cloudTimer=null; }
+      else {
+        clearTimeout(cloudTimer); cloudTimer=null;
+        if (nativeCloud && window.localSubnet && !localPairBusy && !localScanBusy) {
+          if (getBaseUrl() && /^\d{4,8}$/.test(pinInp.value.trim())) checkLocal();
+          else if (!getBaseUrl()) scanLocalNetwork({automatic:true});
+        }
+      }
     }
     function cloudCredentials() {
       const url=new URL(el('cloudUrl').value.trim());
       if(url.protocol!=='https:' || url.username || url.password || url.pathname!=='/' || url.search || url.hash || url.port) throw new Error('Gunakan alamat HTTPS Worker tanpa path.');
-      const secret=el('cloudToken').value.trim();
+      const secret=el('cloudToken').value.trim() || (cloudSession && cloudSession.base===url.origin ? cloudSession.secret : '');
       if(!/^[a-zA-Z0-9_-]{32,256}$/.test(secret)) throw new Error('Token online minimal 32 karakter.');
       return {base:url.origin,secret};
     }
@@ -951,9 +997,71 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       try {
         const res=await fetch(session.base+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+session.secret,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error',signal:controller.signal});
         const data=await res.json();
-        if(!res.ok || !data.ok) throw new Error(data.error || 'HTTP '+res.status);
+        if(!res.ok || !data.ok) { const err=new Error(data.error || 'HTTP '+res.status); err.status=res.status; throw err; }
         return data;
       } finally { clearTimeout(timer); }
+    }
+    function rememberCloud(session) {
+      if(nativeCloud && !nativeCloud.save(session.base,session.secret)) {
+        el('cloudMessage').textContent='Terhubung, tetapi gagal menyimpan akses HP. Jangan tutup aplikasi sebelum pairing ulang.';
+        return false;
+      }
+      remembered=session;
+      localStorage.setItem('masjid.cloud.url',session.base);
+      el('cloudToken').value='';
+      return true;
+    }
+    function forgetCloud() {
+      if(pairingCloud || cloudBusy) return;
+      if(nativeCloud) nativeCloud.forget();
+      remembered=null; cloudSession=null; onlineBase=null; cloudPendingId=null;
+      clearTimeout(cloudTimer); el('cloudToken').value=''; el('cloudEditor').hidden=true;
+      el('cloudTV').textContent='Belum terhubung';
+      el('cloudMessage').textContent='Akses di HP ini dilupakan. Pairing Wi-Fi untuk menghubungkan kembali. Untuk mencabut akses di server, gunakan menu Kelola akses remot di TV.';
+    }
+    async function activatePairedCloud(candidate) {
+      if(pairingCloud) return;
+      pairingCloud=true;
+      const code=candidate.hash.slice(0,12).toUpperCase().match(/.{4}/g).join('-');
+      el('pairStatus').textContent='Pairing lokal berhasil. Cocokkan kode '+code+' dengan layar TV, lalu pilih Izinkan di TV (90 detik).';
+      const session={base:DEFAULT_CLOUD,secret:candidate.secret};
+      const until=Date.now()+100000;
+      try {
+        while(Date.now()<until) {
+          try {
+            const data=await cloudRequest(session,'/remote/state');
+            cloudSession=session; onlineBase=null; cloudPendingId=null;
+            el('cloudUrl').value=DEFAULT_CLOUD;
+            const saved=rememberCloud(session);
+            el('pairStatus').textContent='Pairing online berhasil. Akses dari rumah aktif.';
+            el('cloudMessage').textContent=saved?'Akses HP disetujui TV dan tersimpan.':'Akses HP disetujui; penyimpanan gagal.';
+            if(data.config) fillCloud(data);
+            renderCloudState(data);
+            setMode('online');
+            return;
+          } catch(err) {
+            if(err.status && err.status!==401 && err.status!==503) throw err;
+          }
+          await new Promise(resolve=>setTimeout(resolve,2500));
+        }
+        el('pairStatus').textContent='Pairing online belum disetujui atau internet terputus. Wi-Fi lokal tetap berfungsi; ulangi pairing untuk mencoba lagi.';
+      } catch(_) {
+        el('pairStatus').textContent='Pairing online gagal. Coba lagi saat TV dan HP terhubung internet.';
+      } finally { pairingCloud=false; }
+    }
+    async function checkLocal() {
+      const base=getBaseUrl();
+      if(window.localSubnet && base && !new URL(base).hostname.startsWith(window.localSubnet+'.')) {
+        await scanLocalNetwork({automatic:true}); return;
+      }
+      if(!await pairDevice({allowCloud:false}) && window.localSubnet && !localScanBusy) await scanLocalNetwork({automatic:true});
+    }
+    function accessRejected() {
+      if(nativeCloud) nativeCloud.forget();
+      remembered=null; cloudSession=null; onlineBase=null; cloudPendingId=null;
+      clearTimeout(cloudTimer); el('cloudEditor').hidden=true;
+      el('cloudTV').textContent='Akses ditolak';
+      el('cloudMessage').textContent='Akses online tidak valid atau dicabut. Pairing Wi-Fi ulang atau gunakan token manual.';
     }
     function renderCloudState(data) {
       el('cloudTV').textContent=data.online?'TV online':'TV offline';
@@ -986,22 +1094,28 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       if(!el('onlinePanel').hidden && cloudSession) cloudTimer=setTimeout(pollCloud,10000);
     }
     async function pollCloud() {
-      if(cloudBusy || !cloudSession || el('onlinePanel').hidden) { scheduleCloudPoll(); return; }
+      if(cloudBusy || cloudPollBusy || !cloudSession || el('onlinePanel').hidden) { scheduleCloudPoll(); return; }
       const session=cloudSession;
+      cloudPollBusy=true;
       try {
         const data=await cloudRequest(session,'/remote/state');
-        if(session!==cloudSession) return;
+        if(session!==cloudSession || cloudBusy) return;
+        el('cloudMessage').textContent='Worker terhubung. Akses online aktif.';
         const applied=renderCloudState(data);
         if((applied || !onlineBase) && data.config) { fillCloud(data); renderCloudState(data); }
-      } catch (_) {
+      } catch (err) {
         if(session===cloudSession) {
-          el('cloudTV').textContent='Koneksi terputus';
-          el('cloudSend').disabled=true;
+          if(err.status===401) accessRejected();
+          else {
+            el('cloudTV').textContent='Offline — mencoba kembali';
+            el('cloudMessage').textContent='Internet tidak terjangkau. Gunakan Wi-Fi lokal bila dekat TV.';
+            el('cloudSend').disabled=true;
+          }
         }
-      } finally { scheduleCloudPoll(); }
+      } finally { cloudPollBusy=false; scheduleCloudPoll(); }
     }
     async function loadCloud() {
-      if(cloudBusy) return;
+      if(cloudBusy || pairingCloud) return;
       cloudBusy=true; el('cloudConnect').disabled=true; el('cloudSend').disabled=true;
       clearTimeout(cloudTimer);
       try {
@@ -1009,17 +1123,19 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         if (!cloudSession || cloudSession.base !== session.base || cloudSession.secret !== session.secret) cloudPendingId=null;
         cloudSession=session; onlineBase=null; el('cloudEditor').hidden=true;
         const data=await cloudRequest(session,'/remote/state');
-        localStorage.setItem('masjid.cloud.url',session.base);
+        const saved=rememberCloud(session);
         if(!data.config) { el('cloudMessage').textContent='Worker aktif. Menunggu TV menyinkronkan data pertama.'; }
-        else { fillCloud(data); el('cloudMessage').textContent='Worker terhubung. Data terbaru dari TV berhasil dimuat.'; }
+        else { fillCloud(data); el('cloudMessage').textContent=saved?'Worker terhubung. Data terbaru dari TV berhasil dimuat.':'Tersambung; akses gagal disimpan.'; }
         cloudBusy=false; renderCloudState(data); scheduleCloudPoll();
       } catch (err) {
-        cloudSession=null; onlineBase=null; el('cloudEditor').hidden=true; el('cloudTV').textContent='Gagal terhubung';
+        onlineBase=null; el('cloudEditor').hidden=true; el('cloudTV').textContent='Gagal terhubung';
         el('cloudMessage').textContent=err.message;
+        if(err.status===401 && cloudSession && remembered && cloudSession.secret===remembered.secret) accessRejected();
+        else { cloudSession=remembered; if(cloudSession) scheduleCloudPoll(); }
       } finally { cloudBusy=false; el('cloudConnect').disabled=false; }
     }
     async function sendCloud() {
-      if(cloudBusy || !onlineBase || !cloudSession) return;
+      if(cloudBusy || pairingCloud || !onlineBase || !cloudSession) return;
       cloudBusy=true; el('cloudSend').disabled=true; el('cloudConnect').disabled=true;
       try {
         const patch={},base={};
@@ -1038,6 +1154,16 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         cloudBusy=false; el('cloudConnect').disabled=false; scheduleCloudPoll();
       }
     }
+    window.onLocalSubnet = (prefix) => {
+      window.localSubnet=prefix;
+      if(!cloudSession && !pairingCloud) {
+        if(getBaseUrl() && /^\d{4,8}$/.test(pinInp.value.trim())) checkLocal();
+        else if(!getBaseUrl()) scanLocalNetwork({automatic:true});
+      }
+    };
+    window.addEventListener('online',()=>{ if(cloudSession && !el('onlinePanel').hidden) pollCloud(); });
+    if(cloudSession) setMode('online');
+    else if(!nativeCloud && location.protocol==='http:' && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname) && pinInp.value) pairDevice({allowCloud:false});
   </script>
 </body>
 </html>

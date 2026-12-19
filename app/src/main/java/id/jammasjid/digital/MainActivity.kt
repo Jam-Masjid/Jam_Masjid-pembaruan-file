@@ -79,6 +79,7 @@ class MainActivity : Activity() {
         }
         server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
         cloudSync = CloudSync(this, server)
+        server.cloudPairRequest = cloudSync::requestPairing
         cloudSync.start()
 
         // Konfigurasi WebView
@@ -215,6 +216,7 @@ class LocalServer(
     private val onStateChanged: (String) -> Unit
 ) : NanoHTTPD("0.0.0.0", 8081) {
 
+    @Volatile var cloudPairRequest: ((String) -> Boolean)? = null
     private val configFile = File(activity.filesDir, "settings_v2.json")
     private val legacyConfigFile = File(activity.filesDir, "settings.json")
     private val photosDir = File(activity.filesDir, "photos").apply { mkdirs() }
@@ -460,6 +462,10 @@ class LocalServer(
                     val res = getNetworkInfoJson()
                     res.put("paired", true)
                     res.put("mosque", readConfig().optString("mosque", "Smart Masjid"))
+                    val cloudHash = body.optString("cloudHash", "")
+                    if (cloudHash.matches(Regex("[a-f0-9]{64}"))) {
+                        res.put("cloudPairPending", cloudPairRequest?.invoke(cloudHash) == true)
+                    }
                     jsonResponse(Response.Status.OK, res.toString())
                 } else {
                     jsonResponse(Response.Status.UNAUTHORIZED, """{"ok":false,"error":"PIN Pairing salah"}""")

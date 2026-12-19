@@ -2,6 +2,8 @@ name = "jam-masjid-relay"
 main = "worker.mjs"
 compatibility_date = "2026-08-01"
 workers_dev = true
+preview_urls = false
+keep_vars = true
 
 [[durable_objects.bindings]]
 name = "MASJID"
@@ -10,3 +12,6 @@ class_name = "MosqueRelay"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["MosqueRelay"]
+
+[secrets]
+required = ["TV_TOKEN", "REMOTE_TOKEN"]

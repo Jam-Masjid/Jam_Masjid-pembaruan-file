@@ -24,6 +24,8 @@
 
     <application
         android:allowBackup="true"
+        android:fullBackupContent="@xml/cloud_backup_rules"
+        android:dataExtractionRules="@xml/cloud_data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="Jam Masjid Digital"
         android:supportsRtl="true"
@@ -57,3 +59,4 @@
     </application>
 
 </manifest>
+

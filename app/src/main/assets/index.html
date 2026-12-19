@@ -8,7 +8,8 @@
 </head>
 <body>
   <main id="screen">
-    <div id="background"></div>
+    <div id="background" class="bg-layer visible"></div>
+    <div id="backgroundNext" class="bg-layer"></div>
     <div class="bg-vignette"></div>
 
     <!-- Header Atas -->
@@ -42,6 +43,10 @@
 
     <!-- Area Tengah: Info/Laporan Masjid & YouTube -->
     <section class="stage-area" id="stageArea">
+      <div class="clock-stage" id="clockStage" aria-label="Jam digital">
+        <div class="clock-time"><span id="digitalHours">00:00</span><span id="digitalSeconds">00</span></div>
+        <div class="clock-caption" id="digitalCaption">Waktu setempat</div>
+      </div>
       <div class="info-stage" id="infoStage" hidden>
         <div class="info-card">
           <div class="info-card-header">
@@ -118,6 +123,10 @@
         </div>
       </div>
 
+      <div class="cloud-config">
+        <div><strong>Koneksi online · Cloudflare</strong><p id="cloudStatus">Hanya dapat diatur langsung di TV.</p></div>
+        <button type="button" id="cloudSetupBtn" class="btn-secondary" hidden>Atur koneksi online</button>
+      </div>
       <form id="form">
         <h2>1. Mode Tampilan Layar Tengah</h2>
         <div class="grid">
@@ -346,3 +355,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+

@@ -67,6 +67,8 @@
   let iqomahPrayerName = '';
   let lastTriggeredMinute = '';
   let lastSyncedUpdatedAt = -1;
+  let syncInProgress = false;
+  let photoLoadVersion = 0;
 
   const el = (id) => document.getElementById(id);
   const rupiah = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
@@ -175,6 +177,8 @@
   }
 
   window.syncFromServer = async function(force = false) {
+    if (syncInProgress) return;
+    syncInProgress = true;
     try {
       const res = await fetch('/api/config?t=' + Date.now(), { headers: apiHeaders() });
       if (!res.ok) return;
@@ -189,11 +193,9 @@
         localStorage.setItem(KEY, JSON.stringify(cfg));
         renderSettings();
         await loadPhotos();
-        if (!el('admin').hidden) {
-          openAdminPanel(false);
-        }
+        // Jangan timpa formulir admin yang sedang diedit.
       }
-    } catch (e) {}
+    } catch (e) {} finally { syncInProgress = false; }
   };
 
   // --- PERHITUNGAN HISAB WAKTU SALAT OTOMATIS (KEMENAG RI: SUBUH 20°, ISYA 18°) ---
@@ -569,7 +571,14 @@
     const current = slides[infoSlide];
 
     if (el('slideBadge')) el('slideBadge').textContent = current.badge;
-    if (el('slideContent')) el('slideContent').innerHTML = current.html;
+    if (el('slideContent')) {
+      const content = el('slideContent');
+      content.innerHTML = current.html;
+      content.scrollTop = 0;
+      content.classList.remove('slide-enter');
+      void content.offsetWidth;
+      content.classList.add('slide-enter');
+    }
     if (el('slideDots')) {
       el('slideDots').innerHTML = slides
         .map((_, idx) => `<span class="${idx === infoSlide ? 'active' : ''}"></span>`)
@@ -613,6 +622,8 @@
     const infoStage = el('infoStage');
     const ytStage = el('youtubeStage');
     const ytFrame = el('youtube');
+    if (infoTimer) { clearInterval(infoTimer); infoTimer = null; }
+    el('clockStage').hidden = mode === 'info' || (mode === 'youtube' && !!cfg.youtube.trim());
 
     if (mode === 'youtube' && cfg.youtube.trim()) {
       infoStage.hidden = true;
@@ -621,13 +632,13 @@
       if (ytFrame.src !== embedUrl) ytFrame.src = embedUrl;
     } else if (mode === 'info') {
       ytStage.hidden = true;
-      ytFrame.src = '';
+      ytFrame.removeAttribute('src');
       infoStage.hidden = false;
       startInfoSlider();
     } else {
       infoStage.hidden = true;
       ytStage.hidden = true;
-      ytFrame.src = '';
+      ytFrame.removeAttribute('src');
     }
   }
 
@@ -648,26 +659,42 @@
   }
 
   // --- SLIDESHOW BACKGROUND ---
+  let activeBg = 0;
+  let bgGeneration = 0;
+  let currentBg = null;
   function setBg(url) {
-    if (!el('background')) return;
-    el('background').style.backgroundImage = url
-      ? `url("${url.replaceAll('"', '')}")`
-      : 'linear-gradient(135deg, #0d3b66 0%, #1d5b96 50%, #092642 100%)';
+    url = url || '';
+    const generation = ++bgGeneration;
+    if (currentBg === url) return;
+    const layers = [el('background'), el('backgroundNext')];
+    const show = () => {
+      if (generation !== bgGeneration) return;
+      const next = 1 - activeBg;
+      layers[next].style.backgroundImage = url ? 'url(' + JSON.stringify(url) + ')' : '';
+      layers[next].classList.add('visible');
+      layers[activeBg].classList.remove('visible');
+      activeBg = next;
+      currentBg = url;
+    };
+    if (!url) { show(); return; }
+    const image = new Image();
+    image.onload = show;
+    image.onerror = () => { /* Keep the last successfully loaded image. */ };
+    image.src = url;
   }
 
   async function loadPhotos() {
-    photoUrls = [];
-    // 1. Foto dari server lokal NanoHTTPD (termasuk yang diupload dari HP remote)
+    const version = ++photoLoadVersion;
+    const urls = [];
     if (Array.isArray(cfg.serverPhotos)) {
-      for (const p of cfg.serverPhotos) {
-        if (p && p.url) photoUrls.push(p.url);
-      }
+      for (const p of cfg.serverPhotos) if (p && p.url) urls.push(p.url);
     }
-    // 2. Foto dari IndexedDB lokal WebView
     for (const id of cfg.photoIds || []) {
       const src = await photoGet(id);
-      if (src) photoUrls.push(src);
+      if (src) urls.push(src);
     }
+    if (version !== photoLoadVersion) return;
+    photoUrls = urls;
     startBgSlide();
   }
 
@@ -694,7 +721,9 @@
   // --- DETAK JAM REAL-TIME ---
   function tick() {
     const now = new Date();
-
+    const two = n => String(n).padStart(2, '0');
+    el('digitalHours').textContent = two(now.getHours()) + ':' + two(now.getMinutes());
+    el('digitalSeconds').textContent = two(now.getSeconds());
     const sec = now.getSeconds();
     const min = now.getMinutes();
     const hr = now.getHours() % 12;
@@ -722,11 +751,11 @@
     let delta = Infinity;
 
     for (let i = 0; i < times.length; i++) {
-      if (times[i] === currentHHMM && sec === 0 && lastTriggeredMinute !== currentHHMM) {
-        lastTriggeredMinute = currentHHMM;
+      if (times[i] === currentHHMM && lastTriggeredMinute !== todayStr() + currentHHMM) {
+        lastTriggeredMinute = todayStr() + currentHHMM;
         const iqMins = Number(cfg.iq?.[i] || 0);
         if (iqMins > 0 && i !== 1) {
-          iqomahEndTimestamp = Date.now() + iqMins * 60 * 1000;
+          iqomahEndTimestamp = Date.now() - sec * 1000 - now.getMilliseconds() + iqMins * 60 * 1000;
           iqomahPrayerName = labels[i];
         }
       }
@@ -777,7 +806,7 @@
     cfg = getSettings();
     if (el('mosque')) el('mosque').textContent = cfg.mosque;
     if (el('locationText')) el('locationText').textContent = cfg.location;
-    if (el('tickerText')) el('tickerText').textContent = cfg.message;
+    if (el('tickerText') && el('tickerText').textContent !== cfg.message) el('tickerText').textContent = cfg.message;
     const logoBox = document.querySelector('.mosque-logo');
     if (logoBox) {
       logoBox.innerHTML = cfg.logo ? `<img src="${esc(cfg.logo)}" alt="Logo">` : defaultLogoHtml;
@@ -1093,6 +1122,14 @@
     });
   }
 
+  const cloudButton = el('cloudSetupBtn');
+  if (window.AndroidBridge && typeof AndroidBridge.openCloudSettings === 'function') {
+    cloudButton.hidden = false;
+    cloudButton.addEventListener('click', () => AndroidBridge.openCloudSettings());
+    const cloudStatus = () => { el('cloudStatus').textContent = AndroidBridge.getCloudStatus(); };
+    cloudStatus();
+    setInterval(cloudStatus, 4000);
+  }
   buildAnalogDial();
   renderSettings();
   initAdminEvents();
@@ -1103,3 +1140,4 @@
   // Polling ringan tiap 4 detik untuk menangkap update dari HP remote
   setInterval(() => window.syncFromServer(false), 4000);
 })();
+

@@ -33,6 +33,7 @@ import java.util.UUID
 class MainActivity : Activity() {
     private lateinit var server: LocalServer
     private lateinit var webView: WebView
+    private lateinit var cloudSync: CloudSync
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
 
     companion object {
@@ -77,6 +78,8 @@ class MainActivity : Activity() {
             }
         }
         server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+        cloudSync = CloudSync(this, server)
+        cloudSync.start()
 
         // Konfigurasi WebView
         webView = WebView(this)
@@ -89,8 +92,13 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false
         }
 
-        webView.addJavascriptInterface(AndroidBridge(this, server), "AndroidBridge")
-        webView.webViewClient = WebViewClient()
+        webView.addJavascriptInterface(AndroidBridge(server, cloudSync), "AndroidBridge")
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                if (!request.isForMainFrame) return false
+                return request.url.host != "127.0.0.1" || request.url.port != 8081
+            }
+        }
 
         // Tangani pemilihan foto dari galeri & izin GPS dari halaman web
         webView.webChromeClient = object : WebChromeClient() {
@@ -181,6 +189,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (::cloudSync.isInitialized) cloudSync.stop()
         try {
             server.stop()
         } catch (_: Exception) {
@@ -189,7 +198,12 @@ class MainActivity : Activity() {
     }
 }
 
-class AndroidBridge(private val context: Context, private val server: LocalServer) {
+class AndroidBridge(private val server: LocalServer, private val cloudSync: CloudSync) {
+    @JavascriptInterface
+    fun openCloudSettings() { cloudSync.openSettings() }
+
+    @JavascriptInterface
+    fun getCloudStatus(): String = cloudSync.status()
     @JavascriptInterface
     fun getNetworkInfo(): String {
         return server.getNetworkInfoJson().toString()
@@ -338,11 +352,46 @@ class LocalServer(
             setPairingPin(incoming.optString("newPairingPin"))
             current.remove("newPairingPin")
         }
-        current.put("updatedAt", System.currentTimeMillis())
-        configFile.writeText(current.toString(2))
+        current.put("updatedAt", maxOf(System.currentTimeMillis(), current.optLong("updatedAt", 0L) + 1))
+        val atomicFile = android.util.AtomicFile(configFile)
+        val stream = atomicFile.startWrite()
+        try {
+            stream.write(current.toString(2).toByteArray(Charsets.UTF_8))
+            atomicFile.finishWrite(stream)
+        } catch (e: Exception) {
+            atomicFile.failWrite(stream)
+            throw e
+        }
         current.put("serverPhotos", listPhotosJson())
         current.put("pairingPin", getOrCreatePairingPin())
         return current
+    }
+
+    @Synchronized
+    fun cloudSnapshot(fields: Set<String>): JSONObject {
+        val config = readConfig()
+        val result = JSONObject().put("mosque", config.optString("mosque"))
+        fields.forEach { field -> result.put(field, config.optString(field, "")) }
+        return result
+    }
+
+    @Synchronized
+    fun applyCloudPatch(patch: JSONObject, fields: Set<String>) {
+        val clean = JSONObject()
+        for (field in fields) {
+            if (patch.has(field) && patch.opt(field) is String) {
+                val value = patch.getString(field)
+                if (value.length <= 6000 &&
+                    (field != "displayMode" || value in setOf("background", "info", "youtube", "auto"))) {
+                    clean.put(field, value)
+                }
+            }
+        }
+        require(clean.length() == patch.length())
+        if (clean.length() > 0) {
+            writeConfig(clean)
+            onStateChanged("config")
+        }
     }
 
     private fun listPhotosJson(): JSONArray {
@@ -601,3 +650,4 @@ class BootReceiver : BroadcastReceiver() {
         }
     }
 }
+

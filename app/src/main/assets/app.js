@@ -6,7 +6,7 @@
 
   const defaults = {
     displayMode: 'background',
-    frameStyle: 'modern',
+    frameStyle: 'classic',
     infoSlideDuration: 12,
     mosque: 'Masjid Nurul Himmah',
     location: 'Surabaya, Jawa Timur',
@@ -35,6 +35,7 @@
     slideDuration: 15,
     photoIds: [],
     serverPhotos: [],
+    serverVideos: [],
     logo: '',
     barangTinggal: '',
     barangInfo: '',
@@ -48,8 +49,8 @@
     updatedAt: 0
   };
 
-  const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital'];
-  const safeFrame = value => frameStyles.includes(value) ? value : 'modern';
+  const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic'];
+  const safeFrame = value => frameStyles.includes(value) ? value : 'classic';
 
   const getSettings = () => {
     try {
@@ -627,7 +628,9 @@
     const ytStage = el('youtubeStage');
     const ytFrame = el('youtube');
     if (infoTimer) { clearInterval(infoTimer); infoTimer = null; }
-    el('clockStage').hidden = mode === 'info' || (mode === 'youtube' && !!cfg.youtube.trim());
+    window.MasjidVideo.syncPause(el('screen').hidden || !el('iqomahOverlay').hidden || document.hidden);
+    const videoActive = mode === 'video' ? window.MasjidVideo.show(cfg.serverVideos) : (window.MasjidVideo.hide(), false);
+    el('clockStage').hidden = videoActive || mode === 'info' || (mode === 'youtube' && !!cfg.youtube.trim());
     el('screen').dataset.stage = el('clockStage').hidden ? 'media' : 'clock';
 
     if (mode === 'youtube' && cfg.youtube.trim()) {
@@ -805,6 +808,7 @@
         iqOverlay.hidden = true;
       }
     }
+    window.MasjidVideo.syncPause(el('screen').hidden || !el('iqomahOverlay').hidden || document.hidden);
   }
 
   function renderSettings() {
@@ -852,10 +856,12 @@
   // --- PANEL ADMIN ---
   function openAdminPanel(refreshNet = true) {
     el('screen').hidden = true;
+    window.MasjidVideo.syncPause(true);
     el('admin').hidden = false;
     if (refreshNet) refreshNetworkPairingInfo();
 
     el('displayMode').value = cfg.displayMode || 'background';
+    el('videoHelp').textContent = (cfg.serverVideos?.length || 0) + ' video tersimpan. Upload melalui Remote HP di jaringan Wi-Fi yang sama. Video diputar tanpa suara.';
     const frameInput = document.querySelector('input[name="frameStyle"][value="' + safeFrame(cfg.frameStyle) + '"]');
     if (frameInput) frameInput.checked = true;
     el('infoSlideDuration').value = cfg.infoSlideDuration || 12;
@@ -1147,6 +1153,7 @@
   tick();
   setInterval(tick, 1000);
   // Polling ringan tiap 4 detik untuk menangkap update dari HP remote
+  document.addEventListener('visibilitychange', () => window.MasjidVideo.syncPause(el('screen').hidden || !el('iqomahOverlay').hidden || document.hidden));
   setInterval(() => window.syncFromServer(false), 4000);
 })();
 

@@ -1,0 +1,77 @@
+/* Additive presentation refinements; the existing six layouts and their data are retained. */
+#screen .mosque-banner {box-shadow:0 5px 18px #07152038;}
+#screen .mosque-text h1 {font-weight:650;letter-spacing:-.025em;}
+#screen .countdown-pill {font-variant-numeric:tabular-nums;box-shadow:0 3px 12px #0002;}
+#screen .prayer-card {background-image:linear-gradient(155deg,#ffffff09,transparent 50%);box-shadow:0 3px 12px #0002;}
+#screen .prayer-card.active {background-image:linear-gradient(150deg,#ffffff35,transparent 70%);}
+#screen .prayer-card .name {font-weight:500;line-height:1.2;}
+#screen .prayer-card .time {font-weight:650;letter-spacing:-.025em;line-height:1.16;}
+#screen .ticker {box-shadow:0 2px 10px #0002;}
+#screen .info-card {box-shadow:0 8px 24px #0003;}
+#screen .clock-time {text-shadow:0 3px 16px #0005;}
+#screen[data-frame="modern"] .mosque-banner {background:linear-gradient(140deg,#204d46,#102f31);border-color:#d2be8750;}
+#screen[data-frame="panorama"] {--frame-panel:#f4f2e9;--frame-border:#dddcd2;--frame-accent:#216d62;}
+#screen[data-frame="left"] {--frame-panel:#17354a;--frame-border:#6292a34d;--frame-accent:#9ddfdc;}
+#screen[data-frame="right"] {--frame-panel:#433244;--frame-border:#ddab9b44;--frame-accent:#f0c7ab;}
+#screen[data-frame="heritage"] {--frame-panel:#3e342a;--frame-border:#d7b98955;--frame-accent:#edd2a0;}
+#screen[data-frame="digital"] {--frame-panel:#202e3a;--frame-border:#acb9bf38;--frame-accent:#f3dca1;}
+#screen[data-frame="modern"] .analog-clock {--dial-size:clamp(104px,11.8vw,174px);}
+#screen[data-frame="modern"] .dial-tick {transform-origin:50% calc(var(--dial-size) / 2 - 7px);}
+#screen .stage-area {min-width:0;min-height:0;}
+#screen .video-stage {width:100%;height:100%;min-width:0;min-height:0;max-width:1100px;max-height:100%;display:flex;align-items:center;justify-content:center;border:1px solid #ffffff32;border-radius:16px;overflow:hidden;background:#080e17;box-shadow:0 8px 26px #0003;}
+#screen .video-stage[hidden] {display:none!important;}
+#screen .video-stage video {width:100%;height:100%;min-height:0;object-fit:contain;display:block;}
+/* Frame Biru Asli: restores the original generous photo area, curved header and
+   continuous prayer strip. The digital stage is only visually hidden in clock mode. */
+#screen[data-frame="classic"] {display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:0;border:clamp(3px,.36vw,7px) solid #ad965d;background:#102e48;--gold-bright:#f6dc69;--dial-size:min(16.6vw,38vh);--dock-width:calc(var(--dial-size) + clamp(16px,1.4vw,28px));}
+#screen[data-frame="classic"] .bg-layer {background:radial-gradient(ellipse at 43% 35%,#226197 0%,#17466f 48%,#102c49 100%);background-position:center;background-size:cover;}
+#screen[data-frame="classic"] .bg-vignette {background:linear-gradient(180deg,#041d382c,transparent 26%,transparent 65%,#06182f65);}
+#screen[data-frame="classic"] .topbar {padding:0;gap:0;align-items:flex-start;flex-shrink:0;}
+#screen[data-frame="classic"] .mosque-banner {max-width:60%;border:0;border-right:1px solid #9bc7e880;border-bottom:2px solid #8cbbdc99;border-radius:0 0 clamp(28px,4.8vw,78px) 0;background:linear-gradient(155deg,#17629f,#0e4679 59%,#0e365e);padding:clamp(10px,2.5vh,22px) clamp(24px,3.4vw,58px) clamp(10px,2.5vh,22px) clamp(16px,2vw,32px);box-shadow:0 5px 14px #061d3744;}
+#screen[data-frame="classic"] .mosque-logo svg,#screen[data-frame="classic"] .mosque-logo img {width:clamp(34px,4.7vw,82px);height:clamp(34px,4.7vw,82px);}
+#screen[data-frame="classic"] .mosque-text h1 {font-size:clamp(16px,2.8vw,48px);line-height:1.19;}
+#screen[data-frame="classic"] .mosque-text p {font-size:clamp(10px,1.3vw,22px);color:#d8e9f9;}
+#screen[data-frame="classic"] .top-right-group {gap:0;}
+#screen[data-frame="classic"] .date-bar {background:#293d4edc;padding:clamp(4px,1.5vh,13px) clamp(10px,2vw,32px);font-size:clamp(11px,1.75vw,27px);color:#f6f9ff;border-radius:0 0 0 6px;}
+#screen[data-frame="classic"] .countdown-pill {margin:clamp(5px,1.5vh,12px) clamp(10px,1.75vw,28px) 0 0;background:linear-gradient(#fff,#edf3f8);border:1px solid #bed1df;border-radius:12px;padding:clamp(4px,1vh,9px) clamp(9px,1.55vw,25px);font-size:clamp(11px,1.65vw,28px);color:#182e46;}
+#screen[data-frame="classic"] .countdown-pill #count,#screen[data-frame="classic"] .countdown-pill #nextLabel {color:#172d43;}
+#screen[data-frame="classic"] .countdown-pill .clock-icon {color:#185f92;}
+#screen[data-frame="classic"][data-stage="clock"] .clock-stage {display:none;}
+#screen[data-frame="classic"] .stage-area {flex:1;overflow:hidden;padding:clamp(5px,1vh,12px) clamp(10px,2vw,34px);margin-bottom:clamp(3px,1vh,10px);}
+#screen[data-frame="classic"] .info-card {background:#102e4bf5;border-color:#89b3d370;}
+#screen[data-frame="classic"] .info-badge {background:#e9d495;color:#142f4c;}
+#screen[data-frame="classic"] .bottom-dock {flex-shrink:0;flex-direction:row;align-items:flex-end;gap:0;padding:0;background:linear-gradient(180deg,#0c2947e8,#0b1d2f);min-height:0;}
+#screen[data-frame="classic"] .analog-clock-wrap {display:flex;width:var(--dock-width);height:clamp(95px,12vw,210px);align-items:flex-end;justify-content:center;padding:0 0 clamp(5px,.8vh,12px);}
+#screen[data-frame="classic"] .analog-clock {width:var(--dial-size);height:var(--dial-size);flex-shrink:0;--dial-border:clamp(3px,.5vw,8px);border:var(--dial-border) solid #2475b9;background:radial-gradient(circle,#164e82,#0a2a4d 78%);box-shadow:0 4px 16px #0005,inset 0 0 12px #0003;}
+#screen[data-frame="classic"] .dial-tick {transform-origin:50% calc(var(--dial-size) / 2 - var(--dial-border) - 4px);}
+#screen[data-frame="classic"] .dial-num {font-size:clamp(9px,1.3vw,21px);}
+#screen[data-frame="classic"] .second-hand,#screen[data-frame="classic"] .center-cap {background:#fa575c;}
+#screen[data-frame="classic"] .prayer-row {gap:0;background:linear-gradient(180deg,#155b9a,#0c3963);border:0;border-top:2px solid #82a7c58a;}
+#screen[data-frame="classic"] .prayer-card {background:transparent;box-shadow:none;border:0;border-right:1px solid #ffffff24;border-radius:0;text-align:left;padding:clamp(6px,2.4vh,20px) clamp(5px,1.05vw,16px);}
+#screen[data-frame="classic"] .prayer-card:last-child {border-right:0;}
+#screen[data-frame="classic"] .prayer-card .name {font-size:clamp(10px,1.75vw,29px);color:#eaf2fb;}
+#screen[data-frame="classic"] .prayer-card .time {font-size:clamp(16px,3.15vw,52px);color:#fff;}
+#screen[data-frame="classic"] .prayer-card.active {background:linear-gradient(180deg,#2475b86b,#0f3d67a1);}
+#screen[data-frame="classic"] .prayer-card.active .name,#screen[data-frame="classic"] .prayer-card.active .time {color:#ffe16b;}
+#screen[data-frame="classic"] .ticker {margin:0;background:#101820;border:0;border-top:1px solid #8299ab66;border-radius:0;padding:clamp(4px,1.2vh,10px) 0;box-shadow:none;}
+#screen[data-frame="classic"] .ticker-track {font-size:clamp(12px,1.85vw,30px);color:#f6f8fa;}
+#screen[data-frame="classic"] .iqomah-box {background:#0e365c;border-color:#e5c97e;}
+#screen[data-frame="classic"][data-stage="media"] {--dial-size:min(14vw,30vh);}
+#screen[data-frame="classic"][data-stage="media"] .analog-clock-wrap {height:calc(var(--dial-size) + 10px);}
+.frame-thumb-classic {background:radial-gradient(ellipse at 45% 38%,#246193,#0e3154);--mini:#15548e;--minia:#f5d66e;border:1px solid #bca36b;}
+.frame-thumb-classic .thumb-header {left:0;top:0;right:57%;height:20%;border-radius:0 0 15px 0;background:linear-gradient(#216baa,#0d3e6a);}
+.frame-thumb-classic .thumb-clock {display:none;}
+.frame-thumb-classic .thumb-analog {width:22%;bottom:3%;left:2%;border:2px solid #448bcb;color:#fff;background:#0f3b65;}
+.frame-thumb-classic .thumb-prayers {left:25%;right:0;bottom:9%;height:22%;gap:0;}
+.frame-thumb-classic .thumb-prayers i {border-radius:0;border-color:#ffffff35;}
+.frame-thumb-classic .thumb-prayers i:nth-child(3) {background:#3375a9;}
+.frame-thumb-classic .thumb-ticker {left:25%;right:0;bottom:0;height:9%;background:#101820;border-radius:0;opacity:1;}
+@media(max-width:760px) and (orientation:landscape) {
+ #screen[data-frame="classic"] .mosque-banner {width:auto;max-width:58%;}
+ #screen[data-frame="classic"] .bottom-dock {flex-direction:row;}
+}
+@media(max-height:450px) {
+ #screen[data-frame="classic"] .analog-clock-wrap {display:flex;}
+ #screen[data-frame="classic"] .mosque-banner {padding:6px 18px 6px 10px;}
+ #screen[data-frame="classic"] .prayer-card {padding:5px;}
+}

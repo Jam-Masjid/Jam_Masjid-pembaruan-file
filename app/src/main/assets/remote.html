@@ -184,6 +184,19 @@
 .frame-thumb-digital .thumb-clock {top:27%;font-size:clamp(24px,4.6vw,50px);}
 
     .remote-frame-preview {max-width:340px;margin:10px 0 6px;border:1px solid #4d7065;}
+    #videoCard[hidden],#videoProgress[hidden]{display:none;}
+    #videoProgress {width:100%;accent-color:#64c6ad;margin:10px 0;}
+    .video-row {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff25;}
+    .video-row span {font-size:.86rem;overflow-wrap:anywhere;min-width:0;}
+    .video-row button {flex:0 0 auto;}
+.frame-thumb-classic {background:radial-gradient(ellipse at 45% 38%,#246193,#0e3154);--mini:#15548e;--minia:#f5d66e;border:1px solid #bca36b;}
+.frame-thumb-classic .thumb-header {left:0;top:0;right:57%;height:20%;border-radius:0 0 15px 0;background:linear-gradient(#216baa,#0d3e6a);}
+.frame-thumb-classic .thumb-clock {display:none;}
+.frame-thumb-classic .thumb-analog {width:22%;bottom:3%;left:2%;border:2px solid #448bcb;color:#fff;background:#0f3b65;}
+.frame-thumb-classic .thumb-prayers {left:25%;right:0;bottom:9%;height:22%;gap:0;}
+.frame-thumb-classic .thumb-prayers i {border-radius:0;border-color:#ffffff35;}
+.frame-thumb-classic .thumb-prayers i:nth-child(3) {background:#3375a9;}
+.frame-thumb-classic .thumb-ticker {left:25%;right:0;bottom:0;height:9%;background:#101820;border-radius:0;opacity:1;}
   </style>
 </head>
 <body>
@@ -216,11 +229,11 @@
         <label for="c_message">Teks berjalan</label><textarea id="c_message" maxlength="2000"></textarea>
         <label for="c_report">Laporan / informasi</label><textarea id="c_report" maxlength="6000" rows="4"></textarea>
         <label for="c_frameStyle">Desain frame TV</label>
-        <select id="c_frameStyle" disabled onchange="paintFramePreview('c_frameStyle','cloudFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option></select>
+        <select id="c_frameStyle" disabled onchange="paintFramePreview('c_frameStyle','cloudFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option></select>
         <div aria-hidden="true" id="cloudFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
         <small id="c_frameHelp" class="cloud-help">Menunggu dukungan frame dari TV.</small>
         <label for="c_displayMode">Mode layar</label>
-        <select id="c_displayMode"><option value="background">Jam & foto latar</option><option value="info">Slide informasi</option><option value="youtube">YouTube (URL yang sudah diatur)</option><option value="auto">Otomatis bergantian</option></select>
+        <select id="c_displayMode"><option value="background">Jam & foto latar</option><option value="info">Slide informasi</option><option value="youtube">YouTube (URL yang sudah diatur)</option><option value="video" disabled>Video lokal tersimpan di TV</option><option value="auto">Otomatis bergantian</option></select>
         <h3>Petugas Jumat</h3>
         <div class="grid-2"><div><label for="c_jumatKhatib">Khatib</label><input id="c_jumatKhatib" maxlength="200"></div><div><label for="c_jumatImam">Imam</label><input id="c_jumatImam" maxlength="200"></div><div><label for="c_jumatMuadzin">Muadzin</label><input id="c_jumatMuadzin" maxlength="200"></div><div><label for="c_jumatTema">Tema</label><input id="c_jumatTema" maxlength="500"></div></div>
         <h3>Jadwal kajian</h3>
@@ -269,6 +282,21 @@
         <div id="photoGallery" class="photo-grid"></div>
       </div>
 
+      <!-- VIDEO LOKAL, terpisah dari galeri foto dan koneksi online -->
+      <div class="card" id="videoCard" hidden>
+        <h2>Video Lokal TV</h2>
+        <p class="cloud-help">Pilih video MP4 (H.264), maksimal 100 MB per video dan 5 video. HP dan TV harus satu Wi-Fi. Video disimpan di TV dan diputar bergantian tanpa suara, termasuk saat internet putus.</p>
+        <input id="videoFile" type="file" accept="video/mp4,.mp4">
+        <div class="btn-row">
+          <button type="button" id="videoUploadBtn" onclick="uploadVideo()">Upload video ke TV</button>
+          <button type="button" class="secondary" onclick="refreshVideos()">Muat ulang video</button>
+          <button type="button" class="gold" onclick="playVideos()">Putar video di TV</button>
+        </div>
+        <progress id="videoProgress" max="100" value="0" hidden></progress>
+        <div id="videoStatus" class="status-box" role="status" aria-live="polite">Belum ada aktivitas upload.</div>
+        <div id="videoGallery"></div>
+      </div>
+
       <!-- MODE TAMPILAN & IDENTITAS -->
       <div class="card">
         <h2>3. Identitas Masjid & Mode Layar</h2>
@@ -287,12 +315,13 @@
               <option value="background">Foto Latar Penuh</option>
               <option value="info">Slide Informasi (Kas, Jumat, Pengumuman)</option>
               <option value="youtube">Tayangan Video / Live YouTube</option>
+              <option value="video" disabled>Video lokal dari HP</option>
               <option value="auto">Otomatis Bergantian (Foto ↔ Info ↔ YouTube)</option>
             </select>
           </div>
           <div>
             <label for="frameStyle">Desain frame TV</label>
-            <select id="frameStyle" disabled onchange="paintFramePreview('frameStyle','localFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option></select>
+            <select id="frameStyle" disabled onchange="paintFramePreview('frameStyle','localFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option></select>
         <div aria-hidden="true" id="localFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
             <small id="localFrameHelp" class="cloud-help">Hubungkan ke TV untuk memilih frame.</small>
           </div>
@@ -653,14 +682,23 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       localScanBusy=false;
     }
 
-    const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital'];
+    const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic'];
     const supportedFrame = value => frameStyles.includes(value);
     function paintFramePreview(input,preview) {
       const value=el(input).value;
       el(preview).className='remote-frame-preview frame-thumb frame-thumb-'+(supportedFrame(value)?value:'modern');
     }
 
+    function enableVideoFeatures(prefix, supported) {
+      const frame = el(prefix+'frameStyle'), mode = el(prefix+'displayMode');
+      if (frame?.querySelector) frame.querySelector('option[value="classic"]').disabled = !supported;
+      if (mode?.querySelector) mode.querySelector('option[value="video"]').disabled = !supported;
+    }
     function fillConfigForm(cfg) {
+      const mediaSupported=cfg.videoVersion===1;
+      enableVideoFeatures('',mediaSupported);
+      el('videoCard').hidden=!mediaSupported;
+      if(mediaSupported) renderVideoGallery(cfg.serverVideos || []);
       el('frameStyle').disabled = !supportedFrame(cfg.frameStyle);
       el('frameStyle').value = supportedFrame(cfg.frameStyle) ? cfg.frameStyle : 'modern';
       paintFramePreview('frameStyle','localFramePreview');
@@ -984,6 +1022,75 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       }
     }
 
+    let videoBusy=false;
+    let videoCount=0;
+    function renderVideoGallery(videos) {
+      const wrap=el('videoGallery');
+      wrap.replaceChildren();
+      videoCount=Array.isArray(videos)?videos.length:0;
+      if (!videoCount) { wrap.textContent='Belum ada video tersimpan.'; return; }
+      for (const item of videos) {
+        if (!item || typeof item.id!=='string' || !/^[a-f0-9]{32}__[A-Za-z0-9_.-]{1,80}\.mp4$/.test(item.id)) continue;
+        const row=document.createElement('div'); row.className='video-row';
+        const label=document.createElement('span');
+        label.textContent=(item.name || item.id.substring(34))+' · '+(Number(item.size)/1048576).toFixed(1)+' MB';
+        const remove=document.createElement('button'); remove.type='button'; remove.className='danger'; remove.textContent='Hapus';
+        remove.addEventListener('click',()=>deleteVideo(item.id));
+        row.append(label,remove); wrap.append(row);
+      }
+    }
+    async function videoRequest(path,body) {
+      const base=getBaseUrl();
+      if(!base) throw new Error('Hubungkan HP ke TV melalui Wi-Fi dan PIN.');
+      const opts={headers:headers()};
+      if(body!==undefined){opts.method='POST';opts.body=JSON.stringify(body);}
+      const response=await fetch(base+path,opts);
+      const data=await response.json();
+      if(!response.ok || !data.ok) throw new Error(data.error||'Gagal menghubungi TV');
+      return data;
+    }
+    async function refreshVideos() {
+      try { const data=await videoRequest('/api/videos'); renderVideoGallery(data.videos); el('videoStatus').textContent=videoCount+' video tersimpan di TV.'; }
+      catch(e) {el('videoStatus').textContent=e.message;}
+    }
+    async function deleteVideo(id) {
+      if(videoBusy || !confirm('Hapus video ini dari TV?')) return;
+      try { const data=await videoRequest('/api/videos/delete',{id});renderVideoGallery(data.videos);el('videoStatus').textContent='Video dihapus.'; }
+      catch(e){el('videoStatus').textContent=e.message;}
+    }
+    async function playVideos() {
+      if(videoBusy) return;
+      if(!videoCount){el('videoStatus').textContent='Upload video terlebih dahulu.';return;}
+      try { await videoRequest('/api/config',{displayMode:'video'});el('displayMode').value='video';el('videoStatus').textContent='Mode video lokal tersimpan di TV.'; }
+      catch(e){el('videoStatus').textContent=e.message;}
+    }
+    function uploadVideo() {
+      const file=el('videoFile').files[0];
+      const base=getBaseUrl();
+      const status=el('videoStatus');
+      if(videoBusy) return;
+      if(!base || !getPin()) {status.textContent='Hubungkan HP ke TV dengan PIN pairing.';return;}
+      if(!file || !/\.mp4$/i.test(file.name) || file.size<1 || file.size>100*1024*1024){status.textContent='Pilih satu video MP4, maksimal 100 MB.';return;}
+      if(videoCount>=5){status.textContent='Maksimal 5 video. Hapus video yang tidak diperlukan.';return;}
+      const xhr=new XMLHttpRequest(), progress=el('videoProgress'), button=el('videoUploadBtn');
+      videoBusy=true;button.disabled=true;progress.hidden=false;progress.value=0;
+      status.textContent='Mengirim video ke TV...';
+      function finish(msg) {videoBusy=false;button.disabled=false;progress.hidden=true;status.textContent=msg;}
+      xhr.open('PUT',base+'/api/videos/upload?name='+encodeURIComponent(file.name));
+      xhr.timeout=300000;
+      xhr.setRequestHeader('X-Pairing-Pin',getPin());
+      xhr.setRequestHeader('Content-Type','video/mp4');
+      xhr.upload.onprogress=e=>{if(e.lengthComputable){progress.value=e.loaded/e.total*100;status.textContent='Mengirim video: '+Math.round(progress.value)+'%';}};
+      xhr.onload=()=>{
+        try {const data=JSON.parse(xhr.responseText);if(xhr.status<200||xhr.status>=300||!data.ok) throw new Error(data.error||'Upload gagal');renderVideoGallery(data.videos);el('videoFile').value='';finish('Video tersimpan. Tekan Putar video di TV untuk menayangkan.');}
+        catch(e){finish(e.message);}
+      };
+      xhr.onerror=()=>finish('Koneksi terputus. Periksa Wi-Fi dan muat ulang daftar video.');
+      xhr.ontimeout=()=>finish('Transfer terlalu lama. Coba video lebih kecil.');
+      xhr.onabort=()=>finish('Upload dibatalkan.');
+      try {xhr.send(file);} catch(e){finish(e.message);}
+    }
+
     async function sendAction(action) {
       const base = getBaseUrl();
       if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
@@ -1130,6 +1237,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     }
     function fillCloud(data) {
       onlineBase = {};
+      enableVideoFeatures('c_',data.config.videoVersion===1);
       for (const key of cloudFields) {
         const value=data.config[key] ?? '';
         onlineBase[key]=value;

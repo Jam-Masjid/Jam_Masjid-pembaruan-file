@@ -220,6 +220,7 @@ class LocalServer(
     private val configFile = File(activity.filesDir, "settings_v2.json")
     private val legacyConfigFile = File(activity.filesDir, "settings.json")
     private val photosDir = File(activity.filesDir, "photos").apply { mkdirs() }
+    private val videos = LocalVideoStore(activity.filesDir)
     private val prefs = activity.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun getOrCreatePairingPin(): String {
@@ -286,7 +287,7 @@ class LocalServer(
     private fun defaultConfig(): JSONObject {
         return JSONObject().apply {
             put("displayMode", "background")
-            put("frameStyle", "modern")
+            put("frameStyle", "classic")
             put("infoSlideDuration", 12)
             put("mosque", "Masjid Nurul Himmah")
             put("location", "Surabaya, Jawa Timur")
@@ -336,8 +337,10 @@ class LocalServer(
             }
         } catch (_: Exception) {
         }
-        if (base.optString("frameStyle") !in setOf("modern", "panorama", "left", "right", "heritage", "digital")) base.put("frameStyle", "modern")
+        if (base.optString("frameStyle") !in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic")) base.put("frameStyle", "classic")
         base.put("serverPhotos", listPhotosJson())
+        base.put("serverVideos", videos.list())
+        base.put("videoVersion", 1)
         base.put("pairingPin", getOrCreatePairingPin())
         return base
     }
@@ -349,9 +352,9 @@ class LocalServer(
         while (keys.hasNext()) {
             val k = keys.next()
             if (k == "frameStyle") {
-                require(incoming.opt(k) is String && incoming.optString(k) in setOf("modern", "panorama", "left", "right", "heritage", "digital")) { "Frame tidak valid" }
+                require(incoming.opt(k) is String && incoming.optString(k) in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic")) { "Frame tidak valid" }
             }
-            if (k != "serverPhotos") {
+            if (k !in setOf("serverPhotos", "serverVideos", "videoVersion")) {
                 current.put(k, incoming.get(k))
             }
         }
@@ -360,6 +363,8 @@ class LocalServer(
             current.remove("newPairingPin")
         }
         current.put("updatedAt", maxOf(System.currentTimeMillis(), current.optLong("updatedAt", 0L) + 1))
+        current.remove("serverVideos")
+        current.remove("videoVersion")
         val atomicFile = android.util.AtomicFile(configFile)
         val stream = atomicFile.startWrite()
         try {
@@ -370,6 +375,8 @@ class LocalServer(
             throw e
         }
         current.put("serverPhotos", listPhotosJson())
+        current.put("serverVideos", videos.list())
+        current.put("videoVersion", 1)
         current.put("pairingPin", getOrCreatePairingPin())
         return current
     }
@@ -377,7 +384,7 @@ class LocalServer(
     @Synchronized
     fun cloudSnapshot(fields: Set<String>): JSONObject {
         val config = readConfig()
-        val result = JSONObject().put("mosque", config.optString("mosque"))
+        val result = JSONObject().put("mosque", config.optString("mosque")).put("videoVersion", 1)
         fields.forEach { field -> result.put(field, config.optString(field, "")) }
         return result
     }
@@ -389,8 +396,8 @@ class LocalServer(
             if (patch.has(field) && patch.opt(field) is String) {
                 val value = patch.getString(field)
                 if (value.length <= 6000 &&
-                    (field != "displayMode" || value in setOf("background", "info", "youtube", "auto")) &&
-                    (field != "frameStyle" || value in setOf("modern", "panorama", "left", "right", "heritage", "digital"))) {
+                    (field != "displayMode" || value in setOf("background", "info", "youtube", "auto", "video")) &&
+                    (field != "frameStyle" || value in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic"))) {
                     clean.put(field, value)
                 }
             }
@@ -429,7 +436,7 @@ class LocalServer(
     private fun jsonResponse(status: Response.IStatus, content: String): Response {
         return newFixedLengthResponse(status, "application/json; charset=utf-8", content).apply {
             addHeader("Access-Control-Allow-Origin", "*")
-            addHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+            addHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, HEAD, OPTIONS")
             addHeader("Access-Control-Allow-Headers", "Content-Type, X-Pairing-Pin")
             addHeader("Cache-Control", "no-store, no-cache, must-revalidate")
         }
@@ -500,6 +507,41 @@ class LocalServer(
                     }.toString())
                 } catch (e: Exception) {
                     jsonResponse(Response.Status.BAD_REQUEST, """{"ok":false,"error":"${e.message}"}""")
+                }
+            }
+        }
+
+        // Video lokal: PIN yang sama dengan Remote. Upload langsung ke TV, tidak melalui Cloudflare.
+        if (uri == "/api/videos" || uri.startsWith("/api/videos/") || uri.startsWith("/videos/")) {
+            if (!isAuthorized(session)) {
+                return jsonResponse(Response.Status.UNAUTHORIZED, """{"ok":false,"error":"PIN Pairing diperlukan"}""").apply {
+                    if (method == Method.PUT) closeConnection(true)
+                }
+            }
+            return try {
+                when {
+                    uri == "/api/videos" && method == Method.GET -> jsonResponse(
+                        Response.Status.OK, JSONObject().put("ok", true).put("videos", videos.list()).toString())
+                    uri == "/api/videos/upload" && method == Method.PUT -> {
+                        val uploaded = videos.upload(session)
+                        writeConfig(JSONObject())
+                        onStateChanged("videos")
+                        jsonResponse(Response.Status.OK, uploaded.toString()).apply { closeConnection(true) }
+                    }
+                    uri == "/api/videos/delete" && method == Method.POST -> {
+                        val deleted = videos.delete(parseJsonBody(session).optString("id"))
+                        writeConfig(JSONObject())
+                        onStateChanged("videos")
+                        jsonResponse(Response.Status.OK, deleted.toString())
+                    }
+                    uri.startsWith("/videos/") && (method == Method.GET || method == Method.HEAD) ->
+                        videos.stream(uri.removePrefix("/videos/"), session.headers["range"])
+                    else -> jsonResponse(Response.Status.NOT_FOUND, """{"ok":false,"error":"Tidak ditemukan"}""")
+                }
+            } catch (e: Exception) {
+                jsonResponse(Response.Status.BAD_REQUEST, JSONObject().put("ok", false)
+                    .put("error", e.message ?: "Gagal memproses video").toString()).apply {
+                    if (method == Method.PUT) closeConnection(true)
                 }
             }
         }

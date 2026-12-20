@@ -106,3 +106,26 @@ test('frame selection is validated, queued and acknowledged; older TV cannot be 
   assert.equal((await call('/remote/update',remote,{base:{frameStyle:'modern'},patch:{frameStyle:'bad-frame'}})).status,400);
   assert.equal((await call('/remote/state',remote)).pending,null);
 });
+
+test('new Blue Original and video mode are protected by TV capability; media never enters relay',async()=>{
+  const {call,tv,remote}=fixture();
+  const old={frameStyle:'modern',displayMode:'background'};
+  await call('/tv/sync',tv,{config:old});
+  for(const patch of [{frameStyle:'classic'},{displayMode:'video'}])
+    assert.equal((await call('/remote/update',remote,{base:old,patch})).status,409);
+  const config={...old,videoVersion:1,serverVideos:[{url:'/videos/private.mp4'}]};
+  await call('/tv/sync',tv,{config});
+  let state=await call('/remote/state',remote);
+  assert.equal(state.config.videoVersion,1);
+  assert.ok(!('serverVideos' in state.config));
+  assert.equal((await call('/remote/update',remote,{base:{},patch:{videoVersion:1}})).status,400);
+  const patch={frameStyle:'classic',displayMode:'video'};
+  const queued=await call('/remote/update',remote,{base:old,patch});
+  assert.equal(queued.status,202);
+  assert.deepEqual((await call('/tv/sync',tv,{config})).pending.patch,patch);
+  await call('/tv/sync',tv,{config:{...config,...patch},ack:queued.id});
+  state=await call('/remote/state',remote);
+  assert.equal(state.config.frameStyle,'classic');
+  assert.equal(state.config.displayMode,'video');
+  assert.equal(state.pending,null);
+});

@@ -9,8 +9,8 @@ const TEXT_FIELDS = {
   jumatKhatib: 200, jumatImam: 200, jumatMuadzin: 200, jumatTema: 500,
   pengajianTanggal: 10, pengajianJam: 30, pengajianPenceramah: 200, pengajianTema: 500
 };
-const modes = ['background', 'info', 'youtube', 'auto'];
-const frames = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital'];
+const modes = ['background', 'info', 'youtube', 'auto', 'video'];
+const frames = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic'];
 const headers = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -27,6 +27,7 @@ function selectConfig(value, strict=false) {
     if (key === 'displayMode' && modes.includes(val)) out[key] = val;
     else if (key === 'frameStyle' && frames.includes(val)) out[key] = val;
     else if (Object.hasOwn(TEXT_FIELDS,key) && typeof val === 'string' && val.length <= TEXT_FIELDS[key]) out[key] = val;
+    else if (!strict && key === 'videoVersion' && val === 1) out.videoVersion = 1;
     else if (!strict && key === 'mosque' && typeof val === 'string') out.mosque = val.slice(0,200);
     else if (strict) throw new Error('Kolom tidak diizinkan atau terlalu panjang: ' + key);
   }
@@ -116,7 +117,7 @@ export default {
   async fetch(request, env) {
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
     const endpoint=new URL(request.url).pathname;
-    if(endpoint==='/health' && request.method==='GET') return json({ok:true,service:'jam-masjid-relay',pairingVersion:1,managerVersion:1});
+    if(endpoint==='/health' && request.method==='GET') return json({ok:true,service:'jam-masjid-relay',pairingVersion:1,managerVersion:1,videoVersion:1});
     try { const managed=await managedRequest(request,env,endpoint); if(managed)return managed; }
     catch(e) { return json({ok:false,error:'Layanan online sementara tidak tersedia'},503); }
     const method = {'/tv/sync':'POST','/tv/pair':'POST','/tv/revoke':'POST','/remote/state':'GET','/remote/update':'POST'}[endpoint];
@@ -207,6 +208,7 @@ export class MosqueRelay {
         const patch=selectConfig(body.patch,true);
         if(!Object.keys(patch).length) return json({ok:false,error:'Tidak ada perubahan'},400);
         if(Object.hasOwn(patch,'frameStyle') && !frames.includes(state.config.frameStyle)) return json({ok:false,error:'Perbarui aplikasi TV untuk mengganti frame'},409);
+        if((patch.frameStyle==='classic' || patch.displayMode==='video') && state.config.videoVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk frame biru dan video lokal'},409);
         const base=selectConfig(body.base,true);
         if(Object.keys(patch).some(key=>(base[key]??'')!==(state.config[key]??''))) return json({ok:false,error:'Data TV berubah. Muat ulang sebelum mengirim'},409);
         state.pending={id:crypto.randomUUID(),patch,createdAt:Date.now()};

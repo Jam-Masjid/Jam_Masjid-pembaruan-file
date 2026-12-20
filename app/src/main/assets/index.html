@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Masjid</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="frame-enhancements.css">
 </head>
 <body>
   <main id="screen">
@@ -59,6 +60,9 @@
 
       <div class="youtube-stage" id="youtubeStage" hidden>
         <iframe id="youtube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="video-stage" id="videoStage" hidden>
+        <video id="localVideo" preload="metadata" muted playsinline></video>
       </div>
     </section>
 
@@ -174,15 +178,24 @@
               <strong>Digital Besar</strong><small>Angka jam ekstra besar, kontras tinggi dan jadwal di bawah.</small>
             </span>
           </label>
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="classic">
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-classic"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Biru Asli</strong><small>Jam analog kiri bawah, enam jadwal, area foto luas.</small>
+            </span>
+          </label>
           </div>
         </fieldset>
         <h2>1. Mode Tampilan Layar Tengah</h2>
+        <p id="videoHelp">Video lokal dapat diunggah dari menu Video di Remote HP saat satu Wi-Fi. Video diputar tanpa suara.</p>
         <div class="grid">
           <label>Mode Utama Layar Tengah
             <select id="displayMode">
               <option value="background">Foto Latar Penuh (Seperti Desain Utama)</option>
               <option value="info">Slide Informasi (Pengumuman, Kas, Jumat, Laporan)</option>
               <option value="youtube">Tayangan Video / Live YouTube</option>
+              <option value="video">Video lokal dari HP (berulang)</option>
               <option value="auto">Otomatis Bergantian (Foto ↔ Informasi ↔ YouTube)</option>
             </select>
           </label>
@@ -400,6 +413,7 @@
     </div>
   </section>
 
+  <script src="local-video.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

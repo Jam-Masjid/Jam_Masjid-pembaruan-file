@@ -938,41 +938,43 @@ html, body {
 .frame-thumb-digital {background:radial-gradient(ellipse at 45% 30%,#444d5b,#0d141c);--mini:#1c2731;--minia:#f1e1a6;}
 .frame-thumb-digital .thumb-clock {top:27%;font-size:clamp(24px,4.6vw,50px);}
 @media(max-width:650px){.frame-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-/* Every alternate frame uses the same active prayer cards, countdown, ticker and media stages. */
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) {
+/* Every alternate frame uses the same active prayer cards, countdown, ticker and media stages.
+   Explicit selectors keep shared rules at the same specificity as each frame's own rules.
+   The former double :not() overrode the side-panel/heritage layout and collapsed media. */
+#screen[data-frame="panorama"] ,#screen[data-frame="left"] ,#screen[data-frame="right"] ,#screen[data-frame="heritage"] ,#screen[data-frame="digital"] {
   --frame-panel:rgba(12,30,40,.94);--frame-border:#ffffff25;--frame-text:#f7f4ef;--frame-muted:#d5e4e6;--frame-accent:#eecb8c;--frame-ink:#172a31;
   --space:clamp(8px,1.35vw,25px);
   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
   grid-template-areas:"head" "stage" "prayers" "ticker";
   gap:var(--space);padding:var(--space);align-items:stretch;justify-content:stretch;
 }
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .topbar {grid-area:head;min-width:0;padding:0;gap:var(--space);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .mosque-banner {background:var(--frame-panel);border:1px solid var(--frame-border);border-radius:14px;max-width:60%;padding:clamp(7px,1vh,16px) clamp(10px,1.5vw,22px);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .mosque-text h1 {color:var(--frame-text);font-size:clamp(15px,2.3vw,41px);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .mosque-text p {color:var(--frame-muted);font-size:clamp(10px,1.1vw,18px);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .date-bar {color:#fff;text-shadow:0 1px 5px #000;}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .countdown-pill {background:var(--frame-accent);border-color:var(--frame-accent);padding:clamp(5px,.8vh,11px) clamp(8px,1.2vw,20px);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .countdown-pill #count,
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .countdown-pill #nextLabel,
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .countdown-pill .clock-icon {color:var(--frame-ink);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .stage-area {grid-area:stage;padding:0;min-width:0;min-height:0;overflow:hidden;}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .info-stage,
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .youtube-stage {width:100%;height:100%;max-width:100%;max-height:100%;}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .info-card {background:var(--frame-panel);border-color:var(--frame-border);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .info-badge {background:var(--frame-accent);color:var(--frame-ink);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .bottom-dock,
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .schedule-ticker-wrap {display:contents;}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .analog-clock-wrap {display:none;}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .prayer-row {grid-area:prayers;z-index:12;min-width:0;background:none;gap:clamp(4px,.7vw,12px);grid-template-columns:repeat(6,minmax(0,1fr));}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .prayer-card {background:var(--frame-panel);border:1px solid var(--frame-border);border-radius:12px;padding:clamp(5px,1.1vh,14px) clamp(5px,1vw,16px);text-align:center;min-width:0;}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .prayer-card .name {color:var(--frame-muted);font-size:clamp(10px,1.65vw,25px);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .prayer-card .time {color:var(--frame-text);font-size:clamp(17px,3.2vw,51px);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .prayer-card.active {background:var(--frame-accent);border-color:var(--frame-accent);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .prayer-card.active .name,
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .prayer-card.active .time {color:var(--frame-ink);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .ticker {grid-area:ticker;z-index:12;min-width:0;margin:0;background:var(--frame-panel);border:1px solid var(--frame-border);border-radius:9px;padding:clamp(3px,.65vh,8px) 0;}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .ticker-track {color:var(--frame-text);font-size:clamp(12px,1.7vw,26px);}
-#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) #digitalSeconds {color:var(--frame-accent);}
+#screen[data-frame="panorama"] .topbar ,#screen[data-frame="left"] .topbar ,#screen[data-frame="right"] .topbar ,#screen[data-frame="heritage"] .topbar ,#screen[data-frame="digital"] .topbar {grid-area:head;min-width:0;padding:0;gap:var(--space);}
+#screen[data-frame="panorama"] .mosque-banner ,#screen[data-frame="left"] .mosque-banner ,#screen[data-frame="right"] .mosque-banner ,#screen[data-frame="heritage"] .mosque-banner ,#screen[data-frame="digital"] .mosque-banner {background:var(--frame-panel);border:1px solid var(--frame-border);border-radius:14px;max-width:60%;padding:clamp(7px,1vh,16px) clamp(10px,1.5vw,22px);}
+#screen[data-frame="panorama"] .mosque-text h1 ,#screen[data-frame="left"] .mosque-text h1 ,#screen[data-frame="right"] .mosque-text h1 ,#screen[data-frame="heritage"] .mosque-text h1 ,#screen[data-frame="digital"] .mosque-text h1 {color:var(--frame-text);font-size:clamp(15px,2.3vw,41px);}
+#screen[data-frame="panorama"] .mosque-text p ,#screen[data-frame="left"] .mosque-text p ,#screen[data-frame="right"] .mosque-text p ,#screen[data-frame="heritage"] .mosque-text p ,#screen[data-frame="digital"] .mosque-text p {color:var(--frame-muted);font-size:clamp(10px,1.1vw,18px);}
+#screen[data-frame="panorama"] .date-bar ,#screen[data-frame="left"] .date-bar ,#screen[data-frame="right"] .date-bar ,#screen[data-frame="heritage"] .date-bar ,#screen[data-frame="digital"] .date-bar {color:#fff;text-shadow:0 1px 5px #000;}
+#screen[data-frame="panorama"] .countdown-pill ,#screen[data-frame="left"] .countdown-pill ,#screen[data-frame="right"] .countdown-pill ,#screen[data-frame="heritage"] .countdown-pill ,#screen[data-frame="digital"] .countdown-pill {background:var(--frame-accent);border-color:var(--frame-accent);padding:clamp(5px,.8vh,11px) clamp(8px,1.2vw,20px);}
+#screen[data-frame="panorama"] .countdown-pill #count,#screen[data-frame="left"] .countdown-pill #count,#screen[data-frame="right"] .countdown-pill #count,#screen[data-frame="heritage"] .countdown-pill #count,#screen[data-frame="digital"] .countdown-pill #count,
+#screen[data-frame="panorama"] .countdown-pill #nextLabel,#screen[data-frame="left"] .countdown-pill #nextLabel,#screen[data-frame="right"] .countdown-pill #nextLabel,#screen[data-frame="heritage"] .countdown-pill #nextLabel,#screen[data-frame="digital"] .countdown-pill #nextLabel,
+#screen[data-frame="panorama"] .countdown-pill .clock-icon ,#screen[data-frame="left"] .countdown-pill .clock-icon ,#screen[data-frame="right"] .countdown-pill .clock-icon ,#screen[data-frame="heritage"] .countdown-pill .clock-icon ,#screen[data-frame="digital"] .countdown-pill .clock-icon {color:var(--frame-ink);}
+#screen[data-frame="panorama"] .stage-area ,#screen[data-frame="left"] .stage-area ,#screen[data-frame="right"] .stage-area ,#screen[data-frame="heritage"] .stage-area ,#screen[data-frame="digital"] .stage-area {grid-area:stage;padding:0;min-width:0;min-height:0;overflow:hidden;}
+#screen[data-frame="panorama"] .info-stage,#screen[data-frame="left"] .info-stage,#screen[data-frame="right"] .info-stage,#screen[data-frame="heritage"] .info-stage,#screen[data-frame="digital"] .info-stage,
+#screen[data-frame="panorama"] .youtube-stage ,#screen[data-frame="left"] .youtube-stage ,#screen[data-frame="right"] .youtube-stage ,#screen[data-frame="heritage"] .youtube-stage ,#screen[data-frame="digital"] .youtube-stage {width:100%;height:100%;max-width:100%;max-height:100%;}
+#screen[data-frame="panorama"] .info-card ,#screen[data-frame="left"] .info-card ,#screen[data-frame="right"] .info-card ,#screen[data-frame="heritage"] .info-card ,#screen[data-frame="digital"] .info-card {background:var(--frame-panel);border-color:var(--frame-border);}
+#screen[data-frame="panorama"] .info-badge ,#screen[data-frame="left"] .info-badge ,#screen[data-frame="right"] .info-badge ,#screen[data-frame="heritage"] .info-badge ,#screen[data-frame="digital"] .info-badge {background:var(--frame-accent);color:var(--frame-ink);}
+#screen[data-frame="panorama"] .bottom-dock,#screen[data-frame="left"] .bottom-dock,#screen[data-frame="right"] .bottom-dock,#screen[data-frame="heritage"] .bottom-dock,#screen[data-frame="digital"] .bottom-dock,
+#screen[data-frame="panorama"] .schedule-ticker-wrap ,#screen[data-frame="left"] .schedule-ticker-wrap ,#screen[data-frame="right"] .schedule-ticker-wrap ,#screen[data-frame="heritage"] .schedule-ticker-wrap ,#screen[data-frame="digital"] .schedule-ticker-wrap {display:contents;}
+#screen[data-frame="panorama"] .analog-clock-wrap ,#screen[data-frame="left"] .analog-clock-wrap ,#screen[data-frame="right"] .analog-clock-wrap ,#screen[data-frame="heritage"] .analog-clock-wrap ,#screen[data-frame="digital"] .analog-clock-wrap {display:none;}
+#screen[data-frame="panorama"] .prayer-row ,#screen[data-frame="left"] .prayer-row ,#screen[data-frame="right"] .prayer-row ,#screen[data-frame="heritage"] .prayer-row ,#screen[data-frame="digital"] .prayer-row {grid-area:prayers;z-index:12;min-width:0;background:none;gap:clamp(4px,.7vw,12px);grid-template-columns:repeat(6,minmax(0,1fr));}
+#screen[data-frame="panorama"] .prayer-card ,#screen[data-frame="left"] .prayer-card ,#screen[data-frame="right"] .prayer-card ,#screen[data-frame="heritage"] .prayer-card ,#screen[data-frame="digital"] .prayer-card {background:var(--frame-panel);border:1px solid var(--frame-border);border-radius:12px;padding:clamp(5px,1.1vh,14px) clamp(5px,1vw,16px);text-align:center;min-width:0;}
+#screen[data-frame="panorama"] .prayer-card .name ,#screen[data-frame="left"] .prayer-card .name ,#screen[data-frame="right"] .prayer-card .name ,#screen[data-frame="heritage"] .prayer-card .name ,#screen[data-frame="digital"] .prayer-card .name {color:var(--frame-muted);font-size:clamp(10px,1.65vw,25px);}
+#screen[data-frame="panorama"] .prayer-card .time ,#screen[data-frame="left"] .prayer-card .time ,#screen[data-frame="right"] .prayer-card .time ,#screen[data-frame="heritage"] .prayer-card .time ,#screen[data-frame="digital"] .prayer-card .time {color:var(--frame-text);font-size:clamp(17px,3.2vw,51px);}
+#screen[data-frame="panorama"] .prayer-card.active ,#screen[data-frame="left"] .prayer-card.active ,#screen[data-frame="right"] .prayer-card.active ,#screen[data-frame="heritage"] .prayer-card.active ,#screen[data-frame="digital"] .prayer-card.active {background:var(--frame-accent);border-color:var(--frame-accent);}
+#screen[data-frame="panorama"] .prayer-card.active .name,#screen[data-frame="left"] .prayer-card.active .name,#screen[data-frame="right"] .prayer-card.active .name,#screen[data-frame="heritage"] .prayer-card.active .name,#screen[data-frame="digital"] .prayer-card.active .name,
+#screen[data-frame="panorama"] .prayer-card.active .time ,#screen[data-frame="left"] .prayer-card.active .time ,#screen[data-frame="right"] .prayer-card.active .time ,#screen[data-frame="heritage"] .prayer-card.active .time ,#screen[data-frame="digital"] .prayer-card.active .time {color:var(--frame-ink);}
+#screen[data-frame="panorama"] .ticker ,#screen[data-frame="left"] .ticker ,#screen[data-frame="right"] .ticker ,#screen[data-frame="heritage"] .ticker ,#screen[data-frame="digital"] .ticker {grid-area:ticker;z-index:12;min-width:0;margin:0;background:var(--frame-panel);border:1px solid var(--frame-border);border-radius:9px;padding:clamp(3px,.65vh,8px) 0;}
+#screen[data-frame="panorama"] .ticker-track ,#screen[data-frame="left"] .ticker-track ,#screen[data-frame="right"] .ticker-track ,#screen[data-frame="heritage"] .ticker-track ,#screen[data-frame="digital"] .ticker-track {color:var(--frame-text);font-size:clamp(12px,1.7vw,26px);}
+#screen[data-frame="panorama"] #digitalSeconds ,#screen[data-frame="left"] #digitalSeconds ,#screen[data-frame="right"] #digitalSeconds ,#screen[data-frame="heritage"] #digitalSeconds ,#screen[data-frame="digital"] #digitalSeconds {color:var(--frame-accent);}
 #screen[data-frame="panorama"] {--frame-panel:rgba(248,244,232,.96);--frame-border:#f8f3e1;--frame-text:#163b38;--frame-muted:#355d53;--frame-accent:#1b786a;--frame-ink:#fff;}
 #screen[data-frame="panorama"] .bg-vignette {background:linear-gradient(180deg,#081b26a6,transparent 31%,transparent 57%,#0b202d8c);}
 #screen[data-frame="panorama"] .stage-area {align-items:flex-end;justify-content:flex-start;}
@@ -1008,11 +1010,11 @@ html, body {
 #screen[data-frame="digital"] .clock-time {font-size:clamp(70px,min(20vw,32vh),330px);}
 #screen[data-frame="digital"] .clock-caption {font-size:clamp(12px,1.7vw,24px);}
 @media(max-height:500px) and (orientation:landscape){
- #screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) {--space:6px;}
- #screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .mosque-logo svg,#screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .mosque-logo img {width:34px;height:34px;}
- #screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .top-right-group {gap:3px;}
- #screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .date-bar {font-size:12px;}
- #screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .countdown-pill {font-size:13px;}
- #screen[data-frame]:not([data-frame="modern"]):not([data-frame="classic"]) .info-card-header {padding-bottom:5px;margin-bottom:7px;}
+ #screen[data-frame="panorama"] ,#screen[data-frame="left"] ,#screen[data-frame="right"] ,#screen[data-frame="heritage"] ,#screen[data-frame="digital"] {--space:6px;}
+ #screen[data-frame="panorama"] .mosque-logo svg,#screen[data-frame="left"] .mosque-logo svg,#screen[data-frame="right"] .mosque-logo svg,#screen[data-frame="heritage"] .mosque-logo svg,#screen[data-frame="digital"] .mosque-logo svg,#screen[data-frame="panorama"] .mosque-logo img ,#screen[data-frame="left"] .mosque-logo img ,#screen[data-frame="right"] .mosque-logo img ,#screen[data-frame="heritage"] .mosque-logo img ,#screen[data-frame="digital"] .mosque-logo img {width:34px;height:34px;}
+ #screen[data-frame="panorama"] .top-right-group ,#screen[data-frame="left"] .top-right-group ,#screen[data-frame="right"] .top-right-group ,#screen[data-frame="heritage"] .top-right-group ,#screen[data-frame="digital"] .top-right-group {gap:3px;}
+ #screen[data-frame="panorama"] .date-bar ,#screen[data-frame="left"] .date-bar ,#screen[data-frame="right"] .date-bar ,#screen[data-frame="heritage"] .date-bar ,#screen[data-frame="digital"] .date-bar {font-size:12px;}
+ #screen[data-frame="panorama"] .countdown-pill ,#screen[data-frame="left"] .countdown-pill ,#screen[data-frame="right"] .countdown-pill ,#screen[data-frame="heritage"] .countdown-pill ,#screen[data-frame="digital"] .countdown-pill {font-size:13px;}
+ #screen[data-frame="panorama"] .info-card-header ,#screen[data-frame="left"] .info-card-header ,#screen[data-frame="right"] .info-card-header ,#screen[data-frame="heritage"] .info-card-header ,#screen[data-frame="digital"] .info-card-header {padding-bottom:5px;margin-bottom:7px;}
  #screen[data-frame="heritage"] .analog-clock-wrap {--dial-size:min(26vw,39vh);}
 }

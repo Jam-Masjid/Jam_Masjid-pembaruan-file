@@ -66,8 +66,11 @@
   let bgTimer = null;
   let infoSlide = 0;
   let infoTimer = null;
-  let autoCycleStep = 0;
+  let infoScrollTimer = null;
+  let configuredMode = null;
+  let activeStage = null;
   let autoTimer = null;
+  let displayedInfo = null;
   let iqomahEndTimestamp = 0;
   let iqomahPrayerName = '';
   let lastTriggeredMinute = '';
@@ -486,7 +489,7 @@
           <div class="kas-item"><span class="lbl">Pengeluaran Pekan Ini</span><span class="val" style="color:#ff9494">- ${rupiah(cfg.kasKeluar)}</span></div>
           <div class="kas-item saldo"><span class="lbl">Saldo Akhir Kas Masjid</span><span class="val">${rupiah(saldoAkhir)}</span></div>
         </div>
-        ${cfg.kasNote ? `<p style="margin-top:14px;font-size:0.8em;color:#d6e9ff;">Keterangan: ${cfg.kasNote}</p>` : ''}
+        ${cfg.kasNote ? `<p style="margin-top:14px;font-size:0.8em;color:#d6e9ff;">Keterangan: ${esc(cfg.kasNote)}</p>` : ''}
       `
     });
 
@@ -494,11 +497,11 @@
       badge: 'PETUGAS SALAT JUMAT PEKAN INI',
       html: `
         <div class="jumat-list">
-          <div class="jumat-box"><small>Khatib</small><strong>${cfg.jumatKhatib || '-'}</strong></div>
-          <div class="jumat-box"><small>Imam</small><strong>${cfg.jumatImam || '-'}</strong></div>
-          <div class="jumat-box"><small>Muadzin / Bilal</small><strong>${cfg.jumatMuadzin || '-'}</strong></div>
+          <div class="jumat-box"><small>Khatib</small><strong>${esc(cfg.jumatKhatib || '-')}</strong></div>
+          <div class="jumat-box"><small>Imam</small><strong>${esc(cfg.jumatImam || '-')}</strong></div>
+          <div class="jumat-box"><small>Muadzin / Bilal</small><strong>${esc(cfg.jumatMuadzin || '-')}</strong></div>
         </div>
-        ${cfg.jumatTema ? `<div class="jumat-box" style="margin-top:8px"><small>Tema Khutbah</small><strong>${cfg.jumatTema}</strong></div>` : ''}
+        ${cfg.jumatTema ? `<div class="jumat-box" style="margin-top:8px"><small>Tema Khutbah</small><strong>${esc(cfg.jumatTema)}</strong></div>` : ''}
       `
     });
 
@@ -552,17 +555,17 @@
       });
     }
 
-    if (cfg.announcement && cfg.announcement.trim()) {
+    if (String(cfg.announcement || '').trim()) {
       slides.push({
         badge: 'PENGUMUMAN MASJID',
-        html: `<div style="white-space:pre-wrap">${cfg.announcement}</div>`
+        html: `<div style="white-space:pre-wrap">${esc(cfg.announcement)}</div>`
       });
     }
 
-    if (cfg.report && cfg.report.trim()) {
+    if (String(cfg.report || '').trim()) {
       slides.push({
         badge: 'LAPORAN & AGENDA KEGIATAN',
-        html: `<div style="white-space:pre-wrap">${cfg.report}</div>`
+        html: `<div style="white-space:pre-wrap">${esc(cfg.report)}</div>`
       });
     }
 
@@ -574,15 +577,26 @@
     if (!slides.length) return;
     infoSlide = infoSlide % slides.length;
     const current = slides[infoSlide];
-
+    const signature = JSON.stringify([current.badge, current.html, infoSlide, slides.length]);
+    // Configuration polls must not interrupt an existing slide or restart its animation.
+    if (signature === displayedInfo) return;
+    displayedInfo = signature;
     if (el('slideBadge')) el('slideBadge').textContent = current.badge;
     if (el('slideContent')) {
       const content = el('slideContent');
       content.innerHTML = current.html;
       content.scrollTop = 0;
-      content.classList.remove('slide-enter');
-      void content.offsetWidth;
-      content.classList.add('slide-enter');
+      clearInterval(infoScrollTimer);
+      // TV users cannot scroll a long notice by hand. Let the content move gradually
+      // during its configured display time, only if it exceeds the viewport.
+      const started = Date.now();
+      infoScrollTimer = setInterval(() => {
+        const overflow = content.scrollHeight - content.clientHeight;
+        if (overflow > 0 && !el('screen').hidden && !el('infoStage').hidden) {
+          const progress = Math.max(0, Math.min(1, (Date.now() - started - 1200) / Math.max(1000, infoDuration() - 2200)));
+          content.scrollTop = overflow * progress;
+        }
+      }, 150);
     }
     if (el('slideDots')) {
       el('slideDots').innerHTML = slides
@@ -591,14 +605,33 @@
     }
   }
 
-  function startInfoSlider() {
-    if (infoTimer) clearInterval(infoTimer);
+  const infoDuration = () => Math.max(5, Number(cfg.infoSlideDuration) || 12) * 1000;
+  const mediaDuration = () => Math.max(15, Number(cfg.slideDuration) || 15) * 1000;
+
+  function stopInfoSlider() {
+    clearTimeout(infoTimer);
+    clearInterval(infoScrollTimer);
+    infoTimer = null;
+    infoScrollTimer = null;
+  }
+
+  function startInfoSlider(onComplete) {
+    stopInfoSlider();
+    displayedInfo = null;
+    infoSlide = 0;
     renderCurrentInfoSlide();
-    const dur = Math.max(5, Number(cfg.infoSlideDuration) || 12) * 1000;
-    infoTimer = setInterval(() => {
-      infoSlide++;
+    const advance = () => {
+      const count = getInfoSlides().length;
+      if (onComplete && infoSlide + 1 >= count) {
+        infoTimer = null;
+        onComplete();
+        return;
+      }
+      infoSlide = (infoSlide + 1) % Math.max(1, count);
       renderCurrentInfoSlide();
-    }, dur);
+      infoTimer = setTimeout(advance, infoDuration());
+    };
+    infoTimer = setTimeout(advance, infoDuration());
   }
 
   // --- YOUTUBE EMBED ---
@@ -622,58 +655,102 @@
     return /youtube\.com|youtu\.be/i.test(url || '');
   }
 
-  function applyStageMode(modeOverride) {
-    const mode = modeOverride || cfg.displayMode || 'background';
+  function syncVideoPause(blocked = el('screen').hidden || !el('iqomahOverlay').hidden || document.hidden) {
+    // Information and legacy media remain usable even on TV WebViews without a video player.
+    try { window.MasjidVideo?.syncPause(blocked); } catch (e) { console.warn('Pemutar video tidak tersedia:', e); }
+  }
+
+  function configuredYoutube() {
+    const address = String(cfg.youtube || '').trim();
+    return address ? youtubeEmbed(address) : '';
+  }
+
+  function applyStageMode(mode, onInfoComplete) {
+    stopInfoSlider();
+    activeStage = mode;
     const infoStage = el('infoStage');
     const ytStage = el('youtubeStage');
     const ytFrame = el('youtube');
-    if (infoTimer) { clearInterval(infoTimer); infoTimer = null; }
-    window.MasjidVideo.syncPause(el('screen').hidden || !el('iqomahOverlay').hidden || document.hidden);
-    const videoActive = mode === 'video' ? window.MasjidVideo.show(cfg.serverVideos) : (window.MasjidVideo.hide(), false);
-    el('clockStage').hidden = videoActive || mode === 'info' || (mode === 'youtube' && !!cfg.youtube.trim());
+    const embedUrl = mode === 'youtube' ? configuredYoutube() : '';
+    let videoActive = false;
+    try {
+      syncVideoPause();
+      if (mode === 'video') videoActive = !!window.MasjidVideo?.show(cfg.serverVideos);
+      else window.MasjidVideo?.hide();
+    } catch (e) { console.warn('Video dilewati:', e); }
+    // Enforce mutually exclusive visibility; old TV modes never rely on the video script.
+    el('videoStage').hidden = !videoActive;
+    infoStage.hidden = mode !== 'info';
+    ytStage.hidden = !embedUrl;
+    el('clockStage').hidden = videoActive || mode === 'info' || !!embedUrl;
     el('screen').dataset.stage = el('clockStage').hidden ? 'media' : 'clock';
+    if (embedUrl) {
+      if (ytFrame.getAttribute('src') !== embedUrl) ytFrame.src = embedUrl;
+    } else if (ytFrame.hasAttribute('src')) ytFrame.removeAttribute('src');
+    if (mode === 'info') startInfoSlider(onInfoComplete);
+  }
 
-    if (mode === 'youtube' && cfg.youtube.trim()) {
-      infoStage.hidden = true;
-      ytStage.hidden = false;
-      const embedUrl = youtubeEmbed(cfg.youtube);
-      if (ytFrame.src !== embedUrl) ytFrame.src = embedUrl;
-    } else if (mode === 'info') {
-      ytStage.hidden = true;
-      ytFrame.removeAttribute('src');
-      infoStage.hidden = false;
-      startInfoSlider();
+  function automaticModes() {
+    const modes = [];
+    // A blank photo slot must not hide all information for the initial 15 seconds.
+    const hasPhotos = (Array.isArray(cfg.serverPhotos) && cfg.serverPhotos.some(p => p?.url)) ||
+      (Array.isArray(cfg.photoIds) && cfg.photoIds.length > 0) ||
+      (String(cfg.backgroundUrl || '').trim() && !isYoutubeLink(cfg.backgroundUrl));
+    if (hasPhotos) modes.push('background');
+    modes.push('info');
+    if (configuredYoutube()) modes.push('youtube');
+    return modes;
+  }
+
+  function advanceAutomatic(previous) {
+    const modes = automaticModes();
+    enterAutomatic(modes[(modes.indexOf(previous) + 1) % modes.length]);
+  }
+
+  function enterAutomatic(mode) {
+    clearTimeout(autoTimer);
+    autoTimer = null;
+    if (mode === 'info') {
+      // Finish every enabled information slide before switching to another medium.
+      applyStageMode('info', () => advanceAutomatic('info'));
     } else {
-      infoStage.hidden = true;
-      ytStage.hidden = true;
-      ytFrame.removeAttribute('src');
+      applyStageMode(mode);
+      autoTimer = setTimeout(() => advanceAutomatic(mode), mediaDuration());
     }
   }
 
   function setupDisplayMode() {
-    if (autoTimer) clearInterval(autoTimer);
-    if (cfg.displayMode === 'auto') {
-      const modes = ['background', 'info'];
-      if (cfg.youtube && cfg.youtube.trim()) modes.push('youtube');
-      autoCycleStep = 0;
-      applyStageMode(modes[0]);
-      autoTimer = setInterval(() => {
-        autoCycleStep = (autoCycleStep + 1) % modes.length;
-        applyStageMode(modes[autoCycleStep]);
-      }, Math.max(15, Number(cfg.slideDuration) || 15) * 1000);
-    } else {
-      applyStageMode(cfg.displayMode);
+    const next = ['background', 'info', 'youtube', 'video', 'auto'].includes(cfg.displayMode) ? cfg.displayMode : 'background';
+    if (configuredMode !== next) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+      configuredMode = next;
+      if (next === 'auto') enterAutomatic(automaticModes()[0]);
+      else applyStageMode(next);
+      return;
     }
+    if (next === 'auto') {
+      const modes = automaticModes();
+      if (!modes.includes(activeStage)) enterAutomatic(modes[0]);
+      else if (activeStage === 'info') renderCurrentInfoSlide();
+      else if (activeStage === 'youtube') {
+        const url = configuredYoutube();
+        if (el('youtube').getAttribute('src') !== url) el('youtube').src = url;
+      }
+      // Polling and frame changes must not reset a running automatic cycle.
+    } else if (next === 'info') renderCurrentInfoSlide();
+    else if (next === 'video' || next === 'youtube') applyStageMode(next);
   }
 
   // --- SLIDESHOW BACKGROUND ---
   let activeBg = 0;
   let bgGeneration = 0;
   let currentBg = null;
+  let photoSequence = null;
   function setBg(url) {
     url = url || '';
+    if (currentBg === url) { ++bgGeneration; return; }
     const generation = ++bgGeneration;
-    if (currentBg === url) return;
     const layers = [el('background'), el('backgroundNext')];
     const show = () => {
       if (generation !== bgGeneration) return;
@@ -707,11 +784,15 @@
   }
 
   function startBgSlide() {
-    if (bgTimer) clearInterval(bgTimer);
     const sources = [...(photoUrls || [])];
     if (cfg.backgroundUrl && !isYoutubeLink(cfg.backgroundUrl)) {
       sources.push(cfg.backgroundUrl);
     }
+    const signature = JSON.stringify([sources, Number(cfg.slideDuration) || 15]);
+    if (signature === photoSequence) return;
+    photoSequence = signature;
+    if (bgTimer) clearInterval(bgTimer);
+    bgTimer = null;
     if (!sources.length) {
       setBg('');
       return;
@@ -808,7 +889,7 @@
         iqOverlay.hidden = true;
       }
     }
-    window.MasjidVideo.syncPause(el('screen').hidden || !el('iqomahOverlay').hidden || document.hidden);
+    syncVideoPause();
   }
 
   function renderSettings() {
@@ -856,7 +937,7 @@
   // --- PANEL ADMIN ---
   function openAdminPanel(refreshNet = true) {
     el('screen').hidden = true;
-    window.MasjidVideo.syncPause(true);
+    syncVideoPause(true);
     el('admin').hidden = false;
     if (refreshNet) refreshNetworkPairingInfo();
 
@@ -1130,6 +1211,7 @@
       localStorage.setItem(KEY, JSON.stringify(cfg));
       await pushSettingsToServer(cfg);
       renderSettings();
+      await loadPhotos().catch(() => {});
       el('saved').textContent = 'Pengaturan berhasil disimpan & disinkronkan!';
       setTimeout(() => {
         el('saved').textContent = '';
@@ -1153,7 +1235,7 @@
   tick();
   setInterval(tick, 1000);
   // Polling ringan tiap 4 detik untuk menangkap update dari HP remote
-  document.addEventListener('visibilitychange', () => window.MasjidVideo.syncPause(el('screen').hidden || !el('iqomahOverlay').hidden || document.hidden));
+  document.addEventListener('visibilitychange', () => syncVideoPause());
   setInterval(() => window.syncFromServer(false), 4000);
 })();
 

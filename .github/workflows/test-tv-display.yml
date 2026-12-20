@@ -1,0 +1,31 @@
+name: TV display regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, development/modern-online]
+    paths:
+      - 'app/src/main/assets/**'
+      - 'tests/tv-display-browser.cjs'
+      - '.github/workflows/test-tv-display.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - name: Ensure Chromium is available
+        run: |
+          if ! test -x /usr/bin/google-chrome; then npx playwright install --with-deps chromium; fi
+      - name: Test real TV page at four resolutions
+        run: node tests/tv-display-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tv-display-screenshots
+          path: display-test-screenshots/
+          if-no-files-found: ignore

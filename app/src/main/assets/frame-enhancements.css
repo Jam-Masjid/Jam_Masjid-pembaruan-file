@@ -75,3 +75,41 @@
  #screen[data-frame="classic"] .mosque-banner {padding:6px 18px 6px 10px;}
  #screen[data-frame="classic"] .prayer-card {padding:5px;}
 }
+
+/* A definite media viewport on both flex and grid frames, including older TV WebViews.
+   Only the currently selected stage occupies it; clock layout is unchanged. */
+#screen[data-stage="media"] .stage-area {position:relative;overflow:hidden;min-width:0;min-height:0;isolation:isolate;}
+#screen[data-stage="media"] .stage-area > .info-stage,
+#screen[data-stage="media"] .stage-area > .youtube-stage,
+#screen[data-stage="media"] .stage-area > .video-stage {
+  position:absolute;top:6px;bottom:6px;left:12px;right:12px;inset:clamp(4px,.8vh,10px) clamp(8px,1.2vw,22px);
+  margin:0;width:auto;height:auto;max-width:none;max-height:none;min-width:0;min-height:0;
+}
+#screen[data-stage="media"] .stage-area > [hidden] {display:none!important;}
+#screen[data-stage="media"] .info-stage {display:flex;align-items:stretch;justify-content:center;}
+#screen[data-stage="media"] .info-card {
+  height:100%;max-width:1280px;min-height:0;min-width:0;
+  padding:clamp(8px,1.7vh,22px) clamp(12px,2vw,32px);
+}
+#screen[data-stage="media"] .info-card-header {flex-shrink:0;gap:10px;margin-bottom:clamp(5px,1.3vh,14px);padding-bottom:clamp(4px,1vh,10px);}
+#screen[data-stage="media"] .info-badge {font-size:clamp(11px,min(1.65vw,2.8vh),23px);line-height:1.25;white-space:normal;}
+#screen[data-stage="media"] .slide-dots {flex-shrink:0;gap:clamp(3px,.6vw,8px);}
+#screen[data-stage="media"] .slide-dots span {width:clamp(5px,.75vw,10px);height:clamp(5px,.75vw,10px);}
+#screen[data-stage="media"] .info-card-body {
+  min-height:0;min-width:0;flex:1 1 0;overflow:auto;
+  font-size:clamp(12px,min(2.05vw,3.4vh),29px);line-height:1.38;
+  overflow-wrap:anywhere;animation:none!important;
+}
+#screen[data-stage="media"] .kas-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1vh,12px);}
+#screen[data-stage="media"] .kas-item,#screen[data-stage="media"] .jumat-box {min-width:0;padding:clamp(6px,1.4vh,14px) clamp(8px,1vw,18px);}
+#screen[data-stage="media"] .kas-item .lbl,#screen[data-stage="media"] .jumat-box small {font-size:clamp(10px,min(1.4vw,2.3vh),18px);}
+#screen[data-stage="media"] .kas-item .val {font-size:clamp(14px,min(2.25vw,3.7vh),34px);overflow-wrap:anywhere;}
+#screen[data-stage="media"] .jumat-list {grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1vw,12px);margin-bottom:6px;}
+#screen[data-stage="media"] .jumat-box strong {font-size:clamp(12px,min(1.9vw,3.1vh),26px);}
+#screen[data-stage="media"] .pengajian-wrap {gap:clamp(10px,1.8vw,24px);align-items:center;}
+#screen[data-stage="media"] .pengajian-foto {width:min(16vw,22vh,195px);}
+#screen[data-stage="media"] .barang-list li {padding:clamp(4px,.8vh,10px) 12px;}
+@media(max-width:600px) and (orientation:portrait){
+ #screen[data-stage="media"] .jumat-list {grid-template-columns:1fr;}
+ #screen[data-stage="media"] .kas-grid {grid-template-columns:1fr;}
+}

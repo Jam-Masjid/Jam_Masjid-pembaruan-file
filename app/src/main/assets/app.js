@@ -75,7 +75,7 @@
   let iqomahPrayerName = '';
   let lastTriggeredMinute = '';
   let lastSyncedUpdatedAt = -1;
-  let syncInProgress = false;
+  let syncPromise = null;
   let photoLoadVersion = 0;
 
   const el = (id) => document.getElementById(id);
@@ -185,25 +185,36 @@
   }
 
   window.syncFromServer = async function(force = false) {
-    if (syncInProgress) return;
-    syncInProgress = true;
-    try {
-      const res = await fetch('/api/config?t=' + Date.now(), { headers: apiHeaders() });
-      if (!res.ok) return;
-      const remoteCfg = await res.json();
-      if (remoteCfg.pairingPin) {
-        localStorage.setItem('jammasjid.pairing.pin', remoteCfg.pairingPin);
-      }
-      const remoteUpdated = Number(remoteCfg.updatedAt || 0);
-      if (force || remoteUpdated > lastSyncedUpdatedAt) {
-        lastSyncedUpdatedAt = remoteUpdated;
-        cfg = { ...cfg, ...remoteCfg };
-        localStorage.setItem(KEY, JSON.stringify(cfg));
-        renderSettings();
-        await loadPhotos();
-        // Jangan timpa formulir admin yang sedang diedit.
-      }
-    } catch (e) {} finally { syncInProgress = false; }
+    if (syncPromise) {
+      // A save or native remote notification must not be dropped merely because
+      // a scheduled poll is still reading the older configuration.
+      await syncPromise;
+      if (force) return window.syncFromServer(true);
+      return;
+    }
+    const pending = (async () => {
+      try {
+        const res = await fetch('/api/config?t=' + Date.now(), { headers: apiHeaders() });
+        if (!res.ok) return;
+        const remoteCfg = await res.json();
+        if (remoteCfg.pairingPin) {
+          localStorage.setItem('jammasjid.pairing.pin', remoteCfg.pairingPin);
+        }
+        const remoteUpdated = Number(remoteCfg.updatedAt || 0);
+        if (force || remoteUpdated > lastSyncedUpdatedAt) {
+          lastSyncedUpdatedAt = remoteUpdated;
+          cfg = { ...cfg, ...remoteCfg };
+          localStorage.setItem(KEY, JSON.stringify(cfg));
+          renderSettings();
+          await loadPhotos();
+          // Jangan timpa formulir admin yang sedang diedit.
+        }
+      } catch (e) { console.warn('Sinkron tampilan:', e); }
+    })();
+    syncPromise = pending;
+    try { await pending; } finally {
+      if (syncPromise === pending) syncPromise = null;
+    }
   };
 
   // --- PERHITUNGAN HISAB WAKTU SALAT OTOMATIS (KEMENAG RI: SUBUH 20°, ISYA 18°) ---

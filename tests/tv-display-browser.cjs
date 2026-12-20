@@ -21,6 +21,7 @@ const initial={
  try{
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  await page.clock.install({time:new Date('2026-12-20T12:00:00Z')});
+ await page.clock.pauseAt(new Date('2026-12-20T12:00:01Z'));
  let cfg={...initial};
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('http://127.0.0.1:8081/**',async route=>{
@@ -32,13 +33,14 @@ const initial={
  });
  await page.route('https://www.youtube.com/**',r=>r.fulfill({contentType:'text/html',body:'<body>YouTube test placeholder</body>'}));
  await page.goto('http://127.0.0.1:8081/');
- await page.waitForFunction(()=>document.querySelector('#mosque').textContent==='Masjid Uji Tampilan');
+ await page.evaluate(()=>window.syncFromServer(true));
+ assert.equal(await page.locator('#mosque').textContent(),'Masjid Uji Tampilan');
  async function update(patch){
    cfg={...cfg,...patch,updatedAt:cfg.updatedAt+1};
    await page.evaluate(()=>window.syncFromServer(true));
  }
  async function assertInfo(frame,expected,w,h){
-   assert.equal(await page.locator('#slideBadge').textContent(),expected,frame);
+   assert.equal(await page.locator('#slideBadge').textContent(),expected,JSON.stringify({frame,w,h,expected}));
    const metrics=await page.evaluate(()=>{
      const visible=id=>{let e=document.getElementById(id),s=getComputedStyle(e),r=e.getBoundingClientRect();return !e.hidden&&s.display!=='none'&&r.width>0&&r.height>0;};
      const bounds=s=>{let r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.right,r.bottom,r.width,r.height];};

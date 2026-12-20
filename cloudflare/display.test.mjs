@@ -41,7 +41,7 @@ function fixture(overrides={},player={show(){return false;},hide(){},syncPause()
  if(player)window.MasjidVideo=player;
  const addTimer=(fn,ms,repeat)=>{let id=++timerId;timers.set(id,{fn,due:now+Number(ms),ms:Number(ms),repeat});return id;};
  const clear=id=>timers.delete(id);
- const fetch=async()=>({ok:true,json:async()=>structuredClone(cfg)});
+ const fetch=async()=>{const snapshot=structuredClone(cfg);return {ok:true,json:async()=>snapshot};};
  const ctx={document,window,location:{pathname:'/',search:'',origin:'http://127.0.0.1:8081'},navigator:{},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
   URL,URLSearchParams,fetch,console:{warn(){},error(){},log(){}},
@@ -118,4 +118,13 @@ test('explicit local video mode remains available; return to automatic restores 
  });await settle();
  assert.deepEqual(f.stage(),['videoStage']);assert.ok(calls.includes('show'));
  await f.update({displayMode:'auto'});assert.deepEqual(f.stage(),['infoStage']);assert.ok(calls.includes('hide'));
+});
+
+test('a forced TV update during a previous poll reads the latest settings instead of dropping the change',async()=>{
+ const f=fixture({displayMode:'info'});await settle();
+ await Promise.all([f.update({displayMode:'background'}),f.update({displayMode:'auto',announcement:'Data baru'})]);
+ assert.deepEqual(f.stage(),['infoStage']);
+ for(let i=0;i<5;i++)await f.advance(5000);
+ assert.equal(f.slide(),slides[5]);
+ assert.match(f.content(),/Data baru/);
 });

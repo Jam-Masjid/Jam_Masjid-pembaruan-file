@@ -43,12 +43,18 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK (debug signing otomatis)
-        run: gradle assembleDebug
+        run: gradle :app:assembleDebug :manager:assembleDebug
 
       - name: Siapkan APK
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/JamMasjid-V2.apk
+
+      - name: Upload Token Manager APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jam-Masjid-Token-Manager-apk
+          path: manager/build/outputs/apk/debug/manager-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

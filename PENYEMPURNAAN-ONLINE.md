@@ -14,3 +14,6 @@
 - TV: Pengaturan → Desain frame TV → pilih pratinjau → Simpan Pengaturan.
 - Remot: pada Wi-Fi lokal pilih Identitas Masjid & Mode Layar; untuk jarak jauh pilih Desain frame TV pada tab Online dan kirim perubahan. Preview adalah ilustrasi susunan, bukan foto masjid sebenarnya.
 - Frame tersimpan bersama konfigurasi; jadwal salat, teks, foto, slide informasi, mode YouTube, iqomah dan akses online tetap menggunakan data yang sama. Jika TV lama belum mendukung frame, pilihan pada remot dinonaktifkan sampai TV diperbarui.
+
+## Aktivasi Token Manager
+Tambahan: APK pengelola terpisah dan halaman /manager untuk membuat kode aktivasi TV per masjid. Token lama, pairing, semua frame dan fungsi sebelumnya tetap bekerja. Lihat cloudflare/README.md.

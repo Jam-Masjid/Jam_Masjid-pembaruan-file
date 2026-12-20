@@ -1,3 +1,5 @@
+import {registryAction,registryName,managedName,managedTV,normalizeCode,digest} from './manager.mjs';
+import {managerPage} from './manager-page.mjs';
 const MAX_BODY = 65536;
 const MAX_PAIRED = 20;
 const HASH = /^[a-f0-9]{64}$/;
@@ -55,11 +57,68 @@ async function authorized(request, secret) {
   let diff=0; for(let i=0;i<a.length;i++) diff|=a[i]^b[i];
   return diff===0;
 }
+const registry=async(env,body)=>{
+  const stub=env.MASJID.get(env.MASJID.idFromName(registryName));
+  const res=await stub.fetch(new Request('https://internal/manager',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Relay-Role':'manager-internal'},body:JSON.stringify(body)}));
+  return {status:res.status,data:await res.json()};
+};
+const registryResponse=result=>json(result.data,result.status);
+const managerEnabled=env=>typeof env.MANAGER_TOKEN==='string'&&env.MANAGER_TOKEN.length>=32&&env.MANAGER_TOKEN!==env.TV_TOKEN&&env.MANAGER_TOKEN!==env.REMOTE_TOKEN;
+function proxyManaged(request,env,route,role){
+  const h=new Headers(request.headers);
+  h.delete('Authorization');h.delete('X-Relay-Role');h.delete('X-Relay-Hash');h.set('X-Relay-Role',role);
+  return env.MASJID.get(env.MASJID.idFromName(managedName(route.id,route.epoch))).fetch(new Request(request,{headers:h}));
+}
+async function managedRequest(request,env,endpoint){
+  if(endpoint==='/manager'&&request.method==='GET')return new Response(managerPage,{headers:{
+    'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+    'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'}});
+  if(endpoint.startsWith('/manager/api/')){
+    if(request.method!=='POST')return json({ok:false,error:'Metode tidak didukung'},405);
+    if(!managerEnabled(env))return json({ok:false,error:'Pengelola belum diaktifkan oleh pemilik server'},503);
+    if(!await authorized(request,env.MANAGER_TOKEN))return json({ok:false,error:'Kunci pengelola tidak valid'},401);
+    const action=endpoint.slice('/manager/api/'.length);
+    if(!['list','create','rotate','disable','remove','removeDevice'].includes(action))return json({ok:false,error:'Tidak ditemukan'},404);
+    const body=await readBody(request);
+    return registryResponse(await registry(env,{...body,action}));
+  }
+  if(endpoint==='/tv/activate'){
+    if(request.method!=='POST')return json({ok:false,error:'Metode tidak didukung'},405);
+    const body=await readBody(request),code=normalizeCode(body.code);
+    if(!code)return json({ok:false,error:'Kode aktivasi tidak valid'},401);
+    const found=await registry(env,{action:'resolveInvite',hash:await digest(code)});
+    if(found.status!==200)return registryResponse(found);
+    return registryResponse(await registry(env,{action:'activate',id:found.data.id,code}));
+  }
+  const token=(request.headers.get('Authorization')||'').match(/^Bearer ([a-zA-Z0-9_-]{32,256})$/)?.[1];
+  const tvMethod={'/tv/sync':'POST','/tv/pair':'POST','/tv/revoke':'POST'}[endpoint];
+  if(tvMethod&&request.method===tvMethod&&managedTV(token)){
+    const id=token.split('_')[1];
+    if(endpoint==='/tv/pair'){
+      const body=await readBody(request);
+      return registryResponse(await registry(env,{action:'pair',id,token,hash:body.hash}));
+    }
+    if(endpoint==='/tv/revoke')return registryResponse(await registry(env,{action:'revokeAll',id,token}));
+    const route=await registry(env,{action:'tvRoute',id,token,touch:true});
+    if(route.status!==200)return registryResponse(route);
+    return proxyManaged(request,env,route.data,'tv');
+  }
+  if((endpoint==='/remote/state'&&request.method==='GET'||endpoint==='/remote/update'&&request.method==='POST')&&/^pm_[a-f0-9]{64}$/.test(token||'')){
+    const route=await registry(env,{action:'remoteRoute',hash:await digest(token)});
+    if(route.status!==200)return registryResponse(route);
+    if(route.data.known)return proxyManaged(request,env,route.data,'master');
+  }
+  return null;
+}
 export default {
   async fetch(request, env) {
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
     const endpoint=new URL(request.url).pathname;
-    if(endpoint==='/health' && request.method==='GET') return json({ok:true,service:'jam-masjid-relay',pairingVersion:1});
+    if(endpoint==='/health' && request.method==='GET') return json({ok:true,service:'jam-masjid-relay',pairingVersion:1,managerVersion:1});
+    try { const managed=await managedRequest(request,env,endpoint); if(managed)return managed; }
+    catch(e) { return json({ok:false,error:'Layanan online sementara tidak tersedia'},503); }
     const method = {'/tv/sync':'POST','/tv/pair':'POST','/tv/revoke':'POST','/remote/state':'GET','/remote/update':'POST'}[endpoint];
     if(!method || request.method!==method) return json({ok:false,error:'Endpoint tidak ditemukan'},404);
     if(typeof env.TV_TOKEN!=='string' || env.TV_TOKEN.length<32 || typeof env.REMOTE_TOKEN!=='string' ||
@@ -103,6 +162,10 @@ export class MosqueRelay {
       const endpoint=new URL(request.url).pathname;
       // Parse before accessing SQLite; read/modify/write below has no await.
       const body=request.method==='POST'?await readBody(request):null;
+      if(endpoint==='/manager'&&request.headers.get('X-Relay-Role')==='manager-internal'){
+        const result=await registryAction(this,body);
+        return json(result.data,result.status);
+      }
       const state=this.load();
       const role=request.headers.get('X-Relay-Role');
       const paired=Array.isArray(state.paired)?state.paired:[];

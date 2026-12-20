@@ -54,15 +54,15 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
                 setText(prefs.getString("url", DEFAULT_URL))
             }
             val token = EditText(activity).apply {
-                hint = "TV_TOKEN (minimal 32 karakter)"
+                hint = "Kode aktivasi JM-… atau token lama"
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 setSingleLine(true)
             }
             layout.addView(url)
             layout.addView(token)
             val dialog = AlertDialog.Builder(activity)
-                .setTitle("Koneksi online Cloudflare")
-                .setMessage("Status: " + lastStatus + "\nAlamat server sudah terisi. Masukkan TV_TOKEN sekali saja; token lama dipakai jika kolom token kosong. Setelah aktif, pairing remot memakai persetujuan di TV.")
+                .setTitle("Koneksi online Jam Masjid")
+                .setMessage("Status: " + lastStatus + "\nMasukkan kode aktivasi dari Jam Masjid Token Manager (sekali pakai). Jika koneksi sudah aktif, biarkan kolom kosong. Token lama masih didukung. Pairing remot memakai persetujuan di TV.")
                 .setView(layout)
                 .setPositiveButton("Simpan", null)
                 .setNegativeButton("Batal", null)
@@ -75,6 +75,13 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                     try {
                         val endpoint = cleanUrl(url.text.toString())
+                        val entered = token.text.toString().trim()
+                        if (entered.startsWith("JM-", ignoreCase = true)) {
+                            require(endpoint == DEFAULT_URL) { "Kode aktivasi hanya untuk server resmi Jam Masjid" }
+                            require(entered.matches(Regex("(?i)JM-(?:[a-f0-9]{4}-){4}[a-f0-9]{4}")))
+                            activateCode(dialog, endpoint, entered.uppercase())
+                            return@setOnClickListener
+                        }
                         val oldUrl = prefs.getString("url", DEFAULT_URL)
                         val secret = token.text.toString().trim().ifEmpty {
                             if (endpoint == oldUrl) prefs.getString("token", "") ?: "" else ""
@@ -87,11 +94,69 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
                         dialog.dismiss()
                         if (!executor.isShutdown) executor.execute { sync() }
                     } catch (_: Exception) {
-                        Toast.makeText(activity, "URL HTTPS atau token tidak valid", Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, "URL HTTPS atau kode/token tidak valid", Toast.LENGTH_LONG).show()
                     }
                 }
             }
             dialog.show()
+        }
+    }
+
+    /** Exchange a one-time activation code over HTTPS; do not alter old access on failure. */
+    private fun activateCode(dialog: AlertDialog, endpoint: String, code: String) {
+        if (executor.isShutdown) return
+        val requestedGeneration = generation
+        val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        val cancelButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+        val manageButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+        saveButton.isEnabled = false
+        cancelButton.isEnabled = false
+        manageButton.isEnabled = false
+        dialog.setCancelable(false)
+        saveButton.text = "Mengaktifkan…"
+        executor.execute {
+            var connection: HttpsURLConnection? = null
+            try {
+                val conn = URL(cleanUrl(endpoint) + "/tv/activate").openConnection() as HttpsURLConnection
+                connection = conn
+                conn.instanceFollowRedirects = false
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
+                conn.requestMethod = "POST"
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.doOutput = true
+                conn.outputStream.use { it.write(JSONObject().put("code", code).toString().toByteArray(Charsets.UTF_8)) }
+                if (conn.responseCode !in 200..299) {
+                    if (conn.responseCode == 401) error("Kode salah, kedaluwarsa, atau sudah dipakai")
+                    error("Server belum siap atau tidak terjangkau")
+                }
+                val reply = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val credential = reply.optString("token")
+                check(reply.optBoolean("ok") && credential.matches(Regex("mt_[a-f0-9]{24}_[a-f0-9]{64}")))
+                activity.runOnUiThread {
+                    if (requestedGeneration != generation || activity.isDestroyed || executor.isShutdown) return@runOnUiThread
+                    generation++
+                    prefs.edit().putString("url", endpoint).putString("token", credential).remove("ack").apply()
+                    lastStatus = "Aktivasi berhasil — menghubungkan..."
+                    dialog.dismiss()
+                    Toast.makeText(activity, "TV diaktifkan. Hubungkan remot melalui Wi-Fi dan setujui pairing.", Toast.LENGTH_LONG).show()
+                    if (!executor.isShutdown) executor.execute { sync() }
+                }
+            } catch (e: Exception) {
+                val reason = when(e.message) {
+                    "Kode salah, kedaluwarsa, atau sudah dipakai" -> e.message
+                    else -> "Aktivasi belum berhasil. Periksa internet atau buat kode baru."
+                }
+                activity.runOnUiThread {
+                    if (activity.isDestroyed || !dialog.isShowing) return@runOnUiThread
+                    saveButton.isEnabled = true
+                    cancelButton.isEnabled = true
+                    manageButton.isEnabled = true
+                    dialog.setCancelable(true)
+                    saveButton.text = "Simpan"
+                    Toast.makeText(activity, reason, Toast.LENGTH_LONG).show()
+                }
+            } finally { connection?.disconnect() }
         }
     }
 
@@ -139,7 +204,7 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
                 if (choice == 0) {
                     AlertDialog.Builder(activity)
                         .setTitle("Cabut akses semua HP?")
-                        .setMessage("Semua remot hasil pairing harus dipasangkan ulang. REMOTE_TOKEN utama dari Cloudflare tetap berlaku.")
+                        .setMessage("Semua remot hasil pairing harus dipasangkan ulang. Untuk TV versi lama, token remot utama tetap berlaku.")
                         .setNegativeButton("Batal", null)
                         .setPositiveButton("Cabut") { _, _ ->
                             if (!executor.isShutdown) executor.execute {

@@ -587,7 +587,7 @@
         if (candidate && data.cloudPairPending) {
           activatePairedCloud(candidate);
         } else if (candidate) {
-          el('pairStatus').textContent += '\nOnline belum siap. Aktifkan TV dengan TV_TOKEN, atau tunggu permintaan pairing sebelumnya selesai, lalu ulangi pairing.';
+          el('pairStatus').textContent += '\nOnline belum siap. Aktifkan TV dengan kode Token Manager atau token lama, atau tunggu permintaan pairing sebelumnya selesai, lalu ulangi pairing.';
         }
         await loadAllConfig();
         return true;

@@ -51,3 +51,21 @@ Rujukan:
 - https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
 - https://developers.cloudflare.com/workers/configuration/secrets/
 - https://developers.cloudflare.com/durable-objects/
+
+
+## Token Manager — aktivasi banyak TV tanpa token Cloudflare pada perangkat
+
+Fitur baru bersifat tambahan. Endpoint, token, snapshot dan pairing versi lama pada satu TV tetap tersedia.
+**Jangan hapus atau ganti TV_TOKEN maupun REMOTE_TOKEN yang sudah ada.**
+
+### Pengaturan pemilik server (sekali saja)
+1. Deploy Worker yang sudah berisi manager.mjs dan manager-page.mjs dengan binding MASJID dan migration v1 yang sudah ada. Tidak perlu membuat ulang Durable Object.
+2. Pada Cloudflare > Workers & Pages > jam-masjid-relay > Settings > Variables and Secrets, tambahkan tipe Secret bernama **MANAGER_TOKEN**. Buat nilai acak unik setidaknya 32 karakter di pengelola kata sandi (disarankan 64 karakter heksadesimal); berbeda dari dua token lama. Jangan mengirim nilai ke chat, menaruhnya di GitHub atau APK.
+3. Deploy perubahan secret. Buka https://jam-masjid-relay.donyfar90.workers.dev/manager atau APK Jam Masjid Token Manager, masukkan MANAGER_TOKEN sebagai kunci masuk pengelola. Kunci ini hanya tinggal di memori halaman selama sesi.
+4. Isi nama masjid/identitas TV, buat kode aktivasi. Kode JM-… berlaku 15 menit, sekali pakai (80 bit acak); token TV permanen yang terpisah diterbitkan server saat penukaran. Pengelola dapat membuat kode baru jika kode habis. Kunci tetap tersimpan di perangkat TV, bukan dibagikan ke HP.
+5. Di APK TV: Pengaturan > Atur koneksi online, masukkan kode JM-… (alamat server tetap). Setelah sukses, pairing HP melalui jaringan Wi-Fi dan persetujuan TV seperti biasa. APK remot menyimpan credential uniknya dan dapat mengontrol TV di luar jaringan melalui internet.
+6. Untuk pindah TV pada HP yang pernah terhubung, lupakan akses online sebelumnya lalu pairing ulang. Hanya satu koneksi masjid diingat pada satu HP untuk versi ini.
+7. Dari Token Manager pilih penggantian kode, hapus / nonaktifkan TV atau cabut akses remot per perangkat. Membuat kode pengganti langsung mencabut akses online sebelumnya; konfigurasi lokal TV tetap ada. Remot yang dicabut harus pairing ulang.
+
+Manager membatasi 100 registrasi TV, 20 remot per TV. Setiap registrasi TV memiliki relay dan generasi terpisah; token aktivasi, credential TV, dan credential HP disimpan sebagai hash di registry server. Snapshot konfigurasi TV hanya berisi kolom yang telah di-allowlist sebelumnya. Tidak ada secret utama di APK. TV menampilkan status lokal/online sebagaimana sebelumnya. Status online di pengelola menggunakan kontak sinkronisasi terakhir (45 detik), bukan tes koneksi perangkat secara langsung.
+TV versi lama tetap memakai TV_TOKEN; TV dengan kode JM baru memerlukan APK yang sudah diperbarui. APK Manager dapat berjalan bersama APK TV dan APK remot karena applicationId berbeda. Semua APK masih memakai signing debug GitHub Actions; cadangkan data sebelum perubahan instalasi. 

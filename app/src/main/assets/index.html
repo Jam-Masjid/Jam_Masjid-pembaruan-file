@@ -128,6 +128,54 @@
         <button type="button" id="cloudSetupBtn" class="btn-secondary" hidden>Atur koneksi online</button>
       </div>
       <form id="form">
+        <fieldset class="frame-settings">
+          <legend>Desain frame TV</legend>
+          <p>Pilih pratinjau tata letak. Foto latar, informasi, dan jadwal yang sudah tersimpan tetap digunakan. Tekan Simpan Pengaturan untuk menerapkan.</p>
+          <div class="frame-grid">
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="modern" checked>
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Modern Hijau</strong><small>Desain saat ini; jam digital dan analog, jadwal di bawah.</small>
+            </span>
+          </label>
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="panorama" >
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-panorama"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Panorama Terang</strong><small>Foto latar lebih luas, jam ringkas, jadwal horizontal.</small>
+            </span>
+          </label>
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="left" >
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-left"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Panel Kiri</strong><small>Jadwal dalam kolom kiri, jam digital dan foto di kanan.</small>
+            </span>
+          </label>
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="right" >
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-right"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Panel Kanan</strong><small>Foto dan jam di kiri, jadwal vertikal di kanan.</small>
+            </span>
+          </label>
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="heritage" >
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-heritage"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Analog Klasik</strong><small>Jam analog besar, jam digital pendamping dan jadwal horizontal.</small>
+            </span>
+          </label>
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="digital" >
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-digital"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Digital Besar</strong><small>Angka jam ekstra besar, kontras tinggi dan jadwal di bawah.</small>
+            </span>
+          </label>
+          </div>
+        </fieldset>
         <h2>1. Mode Tampilan Layar Tengah</h2>
         <div class="grid">
           <label>Mode Utama Layar Tengah

@@ -9,7 +9,7 @@ const BASE='https://jam-masjid-relay.donyfar90.workers.dev';
 const SECRET='pm_'+'ab'.repeat(32);
 const HASH='ab'.repeat(32);
 const state=()=>({ok:true,online:true,config:{mosque:'Masjid Uji',announcement:'Lama'},pending:null});
-function fixture(saved=null,{reject=false}={}) {
+function fixture(saved=null,{reject=false,frameStyle}={}) {
   let stored=saved;
   const nodes=new Map(), calls=[];
   const get=id=>{
@@ -23,7 +23,8 @@ function fixture(saved=null,{reject=false}={}) {
   const fetchMock=async(url,options={})=>{
     calls.push({url,options});
     if(url.endsWith('/api/pair')) return new Response(JSON.stringify({paired:true,mosque:'Masjid Uji',cloudPairPending:true}));
-    if(url.endsWith('/remote/state')) return new Response(JSON.stringify(reject?{ok:false,error:'Token tidak valid'}:state()),{status:reject?401:200});
+    if(url.endsWith('/remote/state')) { const data=state(); if(frameStyle!==undefined)data.config.frameStyle=frameStyle; return new Response(JSON.stringify(reject?{ok:false,error:'Token tidak valid'}:data),{status:reject?401:200}); }
+    if(url.endsWith('/remote/update')) return new Response(JSON.stringify({ok:true,id:'update-1'}),{status:202});
     throw Error('Unexpected request '+url);
   };
   const ctx=vm.createContext({window,document:{getElementById:get},location:{protocol:'http:',hostname:'remote.smartmasjid.local',search:''},
@@ -60,4 +61,16 @@ test('revoked access clears private credential and asks for pairing again',async
   assert.equal(f.stored(),null);
   assert.equal(f.get('cloudTV').textContent,'Akses ditolak');
   assert.equal(f.get('cloudEditor').hidden,true);
+});
+
+test('frame controls are enabled only when TV supports it, and online payload contains only selected field',async()=>{
+  const old=fixture({base:BASE,secret:SECRET}); await settle();
+  assert.equal(old.get('c_frameStyle').disabled,true);
+  const f=fixture({base:BASE,secret:SECRET},{frameStyle:'modern'}); await settle();
+  assert.equal(f.get('c_frameStyle').value,'modern');
+  assert.equal(f.get('c_frameStyle').disabled,false);
+  f.get('c_frameStyle').value='heritage';
+  await vm.runInContext('sendCloud()',f.ctx);
+  const update=f.calls.find(c=>c.url.endsWith('/remote/update'));
+  assert.deepEqual(JSON.parse(update.options.body),{patch:{frameStyle:'heritage'},base:{frameStyle:'modern'}});
 });

@@ -6,6 +6,7 @@
 
   const defaults = {
     displayMode: 'background',
+    frameStyle: 'modern',
     infoSlideDuration: 12,
     mosque: 'Masjid Nurul Himmah',
     location: 'Surabaya, Jawa Timur',
@@ -46,6 +47,9 @@
     pengajianFoto: '',
     updatedAt: 0
   };
+
+  const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital'];
+  const safeFrame = value => frameStyles.includes(value) ? value : 'modern';
 
   const getSettings = () => {
     try {
@@ -624,6 +628,7 @@
     const ytFrame = el('youtube');
     if (infoTimer) { clearInterval(infoTimer); infoTimer = null; }
     el('clockStage').hidden = mode === 'info' || (mode === 'youtube' && !!cfg.youtube.trim());
+    el('screen').dataset.stage = el('clockStage').hidden ? 'media' : 'clock';
 
     if (mode === 'youtube' && cfg.youtube.trim()) {
       infoStage.hidden = true;
@@ -804,6 +809,7 @@
 
   function renderSettings() {
     cfg = getSettings();
+    el('screen').dataset.frame = safeFrame(cfg.frameStyle);
     if (el('mosque')) el('mosque').textContent = cfg.mosque;
     if (el('locationText')) el('locationText').textContent = cfg.location;
     if (el('tickerText') && el('tickerText').textContent !== cfg.message) el('tickerText').textContent = cfg.message;
@@ -850,6 +856,8 @@
     if (refreshNet) refreshNetworkPairingInfo();
 
     el('displayMode').value = cfg.displayMode || 'background';
+    const frameInput = document.querySelector('input[name="frameStyle"][value="' + safeFrame(cfg.frameStyle) + '"]');
+    if (frameInput) frameInput.checked = true;
     el('infoSlideDuration').value = cfg.infoSlideDuration || 12;
     el('mosqueInput').value = cfg.mosque;
     el('location').value = cfg.location;
@@ -1073,6 +1081,7 @@
       cfg = {
         ...cfg,
         displayMode: el('displayMode').value,
+        frameStyle: safeFrame(document.querySelector('input[name="frameStyle"]:checked')?.value),
         infoSlideDuration: Math.max(5, Number(el('infoSlideDuration').value) || 12),
         mosque: el('mosqueInput').value.trim() || defaults.mosque,
         location: el('location').value.trim(),

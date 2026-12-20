@@ -85,3 +85,24 @@ test('device registration cap and distinct devices', async()=>{
   assert.equal((await call('/tv/revoke',tv,{})).status,200);
   assert.equal((await call('/tv/pair',tv,{hash:'a'.repeat(64)})).status,200);
 });
+
+test('frame selection is validated, queued and acknowledged; older TV cannot be sent unsupported updates', async()=>{
+  const {call,tv,remote}=fixture();
+  await call('/tv/sync',tv,{config:{announcement:'Lama'}});
+  assert.equal((await call('/remote/update',remote,{base:{},patch:{frameStyle:'left'}})).status,409);
+  assert.equal((await call('/remote/state',remote)).pending,null);
+  await call('/tv/sync',tv,{config:{announcement:'Lama',frameStyle:'modern'}});
+  for(const frameStyle of ['panorama','left','right','heritage','digital','modern']) {
+    const current=(await call('/remote/state',remote)).config.frameStyle;
+    const queued=await call('/remote/update',remote,{base:{frameStyle:current},patch:{frameStyle}});
+    assert.equal(queued.status,202);
+    const received=await call('/tv/sync',tv,{config:{announcement:'Lama',frameStyle:current}});
+    assert.equal(received.pending.patch.frameStyle,frameStyle);
+    await call('/tv/sync',tv,{config:{announcement:'Lama',frameStyle},ack:queued.id});
+    const state=await call('/remote/state',remote);
+    assert.equal(state.config.frameStyle,frameStyle);
+    assert.equal(state.pending,null);
+  }
+  assert.equal((await call('/remote/update',remote,{base:{frameStyle:'modern'},patch:{frameStyle:'bad-frame'}})).status,400);
+  assert.equal((await call('/remote/state',remote)).pending,null);
+});

@@ -157,6 +157,33 @@
     #cloudTV{padding:5px 10px;background:#24443f;color:#d6eadf;font-weight:700;border-radius:999px;font-size:.75rem;}
     .cloud-help{font-size:.84rem;color:var(--muted);line-height:1.5;}
     .online-note{font-size:.85rem;color:var(--muted);line-height:1.45;margin:10px 0;}
+
+    .frame-thumb {position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:7px;background:radial-gradient(ellipse at 65% 25%,#658991,#214b44 46%,#102a30);color:#f9f5e6;--mini:#183e37;--minia:#e6c47f;}
+.thumb-header {position:absolute;top:5%;left:5%;right:5%;height:13%;border-radius:3px;background:var(--mini);padding:0 4%;font-size:10px;font-weight:750;line-height:1.5;overflow:hidden;}
+.thumb-clock {position:absolute;left:0;right:0;top:31%;text-align:center;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;font-size:clamp(15px,2.5vw,30px);text-shadow:0 2px 5px #000;}
+.thumb-analog {position:absolute;bottom:15%;left:5%;width:16%;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--minia);background:var(--mini);font-size:18px;display:flex;align-items:center;justify-content:center;}
+.thumb-prayers {position:absolute;left:23%;right:4%;bottom:15%;height:20%;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;}
+.thumb-prayers i {background:var(--mini);border:1px solid #ffffff38;border-radius:2px;}
+.thumb-prayers i:nth-child(3) {background:var(--minia);}
+.thumb-ticker {position:absolute;left:4%;right:4%;height:5%;bottom:5%;border-radius:1px;background:var(--minia);opacity:.8;}
+.frame-thumb-panorama {background:linear-gradient(125deg,#cadbd0,#7897a2 48%,#b0bea9);--mini:#f5f0e3;--minia:#1b796e;color:#163e37;}
+.frame-thumb-panorama .thumb-clock {left:7%;right:auto;top:58%;font-size:clamp(13px,1.8vw,23px);}
+.frame-thumb-panorama .thumb-prayers,.frame-thumb-digital .thumb-prayers,.frame-thumb-heritage .thumb-prayers {left:4%;}
+.frame-thumb-panorama .thumb-analog,.frame-thumb-left .thumb-analog,.frame-thumb-right .thumb-analog,.frame-thumb-digital .thumb-analog {display:none;}
+.frame-thumb-left {background:linear-gradient(140deg,#345468,#0f2035);--mini:#162d47;--minia:#60dce4;}
+.frame-thumb-left .thumb-prayers,.frame-thumb-right .thumb-prayers {top:23%;bottom:14%;height:auto;width:27%;grid-template-columns:1fr;grid-template-rows:repeat(6,1fr);}
+.frame-thumb-left .thumb-prayers {left:4%;right:auto;}
+.frame-thumb-left .thumb-clock {left:35%;right:4%;}
+.frame-thumb-right {background:linear-gradient(120deg,#b18c76,#573a52 55%,#261f30);--mini:#392a3e;--minia:#edb993;}
+.frame-thumb-right .thumb-prayers {left:auto;right:4%;}
+.frame-thumb-right .thumb-clock {left:4%;right:35%;}
+.frame-thumb-heritage {background:radial-gradient(ellipse at 50% 20%,#82694d,#302b23);--mini:#382f24;--minia:#e8c480;}
+.frame-thumb-heritage .thumb-analog {width:28%;left:11%;bottom:36%;font-size:clamp(22px,4vw,44px);}
+.frame-thumb-heritage .thumb-clock {left:45%;right:4%;top:31%;}
+.frame-thumb-digital {background:radial-gradient(ellipse at 45% 30%,#444d5b,#0d141c);--mini:#1c2731;--minia:#f1e1a6;}
+.frame-thumb-digital .thumb-clock {top:27%;font-size:clamp(24px,4.6vw,50px);}
+
+    .remote-frame-preview {max-width:340px;margin:10px 0 6px;border:1px solid #4d7065;}
   </style>
 </head>
 <body>
@@ -188,6 +215,10 @@
         <label for="c_announcement">Pengumuman</label><textarea id="c_announcement" maxlength="6000" rows="5"></textarea>
         <label for="c_message">Teks berjalan</label><textarea id="c_message" maxlength="2000"></textarea>
         <label for="c_report">Laporan / informasi</label><textarea id="c_report" maxlength="6000" rows="4"></textarea>
+        <label for="c_frameStyle">Desain frame TV</label>
+        <select id="c_frameStyle" disabled onchange="paintFramePreview('c_frameStyle','cloudFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option></select>
+        <div aria-hidden="true" id="cloudFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
+        <small id="c_frameHelp" class="cloud-help">Menunggu dukungan frame dari TV.</small>
         <label for="c_displayMode">Mode layar</label>
         <select id="c_displayMode"><option value="background">Jam & foto latar</option><option value="info">Slide informasi</option><option value="youtube">YouTube (URL yang sudah diatur)</option><option value="auto">Otomatis bergantian</option></select>
         <h3>Petugas Jumat</h3>
@@ -258,6 +289,12 @@
               <option value="youtube">Tayangan Video / Live YouTube</option>
               <option value="auto">Otomatis Bergantian (Foto ↔ Info ↔ YouTube)</option>
             </select>
+          </div>
+          <div>
+            <label for="frameStyle">Desain frame TV</label>
+            <select id="frameStyle" disabled onchange="paintFramePreview('frameStyle','localFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option></select>
+        <div aria-hidden="true" id="localFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
+            <small id="localFrameHelp" class="cloud-help">Hubungkan ke TV untuk memilih frame.</small>
           </div>
           <div>
             <label for="slideDuration">Durasi Slideshow Foto (detik)</label>
@@ -616,7 +653,18 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       localScanBusy=false;
     }
 
+    const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital'];
+    const supportedFrame = value => frameStyles.includes(value);
+    function paintFramePreview(input,preview) {
+      const value=el(input).value;
+      el(preview).className='remote-frame-preview frame-thumb frame-thumb-'+(supportedFrame(value)?value:'modern');
+    }
+
     function fillConfigForm(cfg) {
+      el('frameStyle').disabled = !supportedFrame(cfg.frameStyle);
+      el('frameStyle').value = supportedFrame(cfg.frameStyle) ? cfg.frameStyle : 'modern';
+      paintFramePreview('frameStyle','localFramePreview');
+      el('localFrameHelp').textContent = el('frameStyle').disabled ? 'Perbarui aplikasi TV untuk memilih frame.' : 'Pilih desain, lalu simpan pengaturan.';
       el('mosque').value = cfg.mosque || '';
       el('location').value = cfg.location || '';
       el('displayMode').value = cfg.displayMode || 'background';
@@ -798,6 +846,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         pengajianPenceramah: el('pengajianPenceramah').value.trim(),
         pengajianTema: el('pengajianTema').value.trim()
       };
+      if (!el('frameStyle').disabled && supportedFrame(el('frameStyle').value)) payload.frameStyle = el('frameStyle').value;
       payload.barangTinggal = el('barangTinggal').value;
       payload.barangInfo = el('barangInfo').value.trim();
       payload.kehilanganList = el('kehilanganList').value;
@@ -955,7 +1004,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     const DEFAULT_CLOUD = 'https://jam-masjid-relay.donyfar90.workers.dev';
     const nativeCloud = typeof window.RemotCloud === 'object' ? window.RemotCloud : null;
     let pairingCloud=false;
-    const cloudFields = ['announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
+    const cloudFields = ['frameStyle','announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
     let onlineBase = null, cloudPendingId = null, cloudTimer = null, cloudBusy = false, cloudPollBusy = false;
     let cloudSession = null;
     let remembered=null;
@@ -1076,7 +1125,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         el('cloudDelivery').textContent='Kode pengiriman belum terkonfirmasi. Muat ulang untuk memeriksa.';
       }
       el('cloudSend').disabled=!!data.pending || !onlineBase || cloudBusy;
-      cloudFields.forEach(key => el('c_'+key).disabled=!!data.pending);
+      cloudFields.forEach(key => el('c_'+key).disabled=!!data.pending || (key==='frameStyle' && !supportedFrame(data.config?.frameStyle)));
       return applied;
     }
     function fillCloud(data) {
@@ -1084,7 +1133,11 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       for (const key of cloudFields) {
         const value=data.config[key] ?? '';
         onlineBase[key]=value;
-        el('c_'+key).value=value;
+        if (key==='frameStyle') {
+          el('c_frameStyle').value=supportedFrame(value)?value:'modern';
+          paintFramePreview('c_frameStyle','cloudFramePreview');
+          el('c_frameHelp').textContent=supportedFrame(value)?'Pilih frame, lalu kirim perubahan ke TV.':'Perbarui aplikasi TV agar dapat memilih frame online.';
+        } else el('c_'+key).value=value;
       }
       el('cloudMosque').textContent=data.config.mosque || 'Jam Masjid';
       el('cloudEditor').hidden=false;
@@ -1140,6 +1193,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       try {
         const patch={},base={};
         for(const key of cloudFields) {
+          if(key==='frameStyle' && (!supportedFrame(onlineBase[key]) || !supportedFrame(el('c_'+key).value))) continue;
           const value=el('c_'+key).value;
           if(value!==onlineBase[key]) { patch[key]=value; base[key]=onlineBase[key]; }
         }

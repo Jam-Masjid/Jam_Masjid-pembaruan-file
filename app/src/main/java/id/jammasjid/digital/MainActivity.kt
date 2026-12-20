@@ -286,6 +286,7 @@ class LocalServer(
     private fun defaultConfig(): JSONObject {
         return JSONObject().apply {
             put("displayMode", "background")
+            put("frameStyle", "modern")
             put("infoSlideDuration", 12)
             put("mosque", "Masjid Nurul Himmah")
             put("location", "Surabaya, Jawa Timur")
@@ -335,6 +336,7 @@ class LocalServer(
             }
         } catch (_: Exception) {
         }
+        if (base.optString("frameStyle") !in setOf("modern", "panorama", "left", "right", "heritage", "digital")) base.put("frameStyle", "modern")
         base.put("serverPhotos", listPhotosJson())
         base.put("pairingPin", getOrCreatePairingPin())
         return base
@@ -346,6 +348,9 @@ class LocalServer(
         val keys = incoming.keys()
         while (keys.hasNext()) {
             val k = keys.next()
+            if (k == "frameStyle") {
+                require(incoming.opt(k) is String && incoming.optString(k) in setOf("modern", "panorama", "left", "right", "heritage", "digital")) { "Frame tidak valid" }
+            }
             if (k != "serverPhotos") {
                 current.put(k, incoming.get(k))
             }
@@ -384,7 +389,8 @@ class LocalServer(
             if (patch.has(field) && patch.opt(field) is String) {
                 val value = patch.getString(field)
                 if (value.length <= 6000 &&
-                    (field != "displayMode" || value in setOf("background", "info", "youtube", "auto"))) {
+                    (field != "displayMode" || value in setOf("background", "info", "youtube", "auto")) &&
+                    (field != "frameStyle" || value in setOf("modern", "panorama", "left", "right", "heritage", "digital"))) {
                     clean.put(field, value)
                 }
             }

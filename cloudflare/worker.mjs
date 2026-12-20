@@ -8,6 +8,7 @@ const TEXT_FIELDS = {
   pengajianTanggal: 10, pengajianJam: 30, pengajianPenceramah: 200, pengajianTema: 500
 };
 const modes = ['background', 'info', 'youtube', 'auto'];
+const frames = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital'];
 const headers = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -22,6 +23,7 @@ function selectConfig(value, strict=false) {
   const out = {};
   for (const [key, val] of Object.entries(value)) {
     if (key === 'displayMode' && modes.includes(val)) out[key] = val;
+    else if (key === 'frameStyle' && frames.includes(val)) out[key] = val;
     else if (Object.hasOwn(TEXT_FIELDS,key) && typeof val === 'string' && val.length <= TEXT_FIELDS[key]) out[key] = val;
     else if (!strict && key === 'mosque' && typeof val === 'string') out.mosque = val.slice(0,200);
     else if (strict) throw new Error('Kolom tidak diizinkan atau terlalu panjang: ' + key);
@@ -141,6 +143,7 @@ export class MosqueRelay {
         if(state.pending) return json({ok:false,error:'Masih ada perubahan menunggu TV'},409);
         const patch=selectConfig(body.patch,true);
         if(!Object.keys(patch).length) return json({ok:false,error:'Tidak ada perubahan'},400);
+        if(Object.hasOwn(patch,'frameStyle') && !frames.includes(state.config.frameStyle)) return json({ok:false,error:'Perbarui aplikasi TV untuk mengganti frame'},409);
         const base=selectConfig(body.base,true);
         if(Object.keys(patch).some(key=>(base[key]??'')!==(state.config[key]??''))) return json({ok:false,error:'Data TV berubah. Muat ulang sebelum mengirim'},409);
         state.pending={id:crypto.randomUUID(),patch,createdAt:Date.now()};

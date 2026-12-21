@@ -1,4 +1,4 @@
-name: Build Jam Masjid V2 APK (Tanpa Keystore)
+name: Build Jam Masjid V2 APK (Kunci Permanen)
 
 on:
   workflow_dispatch:
@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Test Cloudflare relay
         uses: actions/setup-node@v4
@@ -42,13 +44,47 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK (debug signing otomatis)
-        run: gradle :app:assembleDebug :manager:assembleDebug
+      - name: Build and verify permanent release APK
+        env:
+          JAM_APK_SIGNING: ${{ secrets.JAM_APK_SIGNING }}
+        run: |
+          python3 - <<'PYTHON'
+          import base64, json, os, pathlib, re, subprocess, tempfile
+          secret = os.environ.pop('JAM_APK_SIGNING', '')
+          if not secret:
+              raise SystemExit('JAM_APK_SIGNING is required. Refusing to publish an unsigned or debug APK.')
+          try:
+              data = json.loads(secret)
+              alias = data['alias']
+              password = data['password']
+              encoded = data['keystore_b64']
+              assert alias == 'jam-masjid-tv' and re.fullmatch(r'[A-Za-z0-9_-]{32,128}', password)
+              key = base64.b64decode(encoded, validate=True)
+              assert 1000 < len(key) < 20000
+          except Exception:
+              raise SystemExit('Invalid signing secret format. Restore the original private signing secret.')
+          print('::add-mask::' + password, flush=True)
+          print('::add-mask::' + encoded, flush=True)
+          with tempfile.TemporaryDirectory(prefix='jam-release-', dir=os.environ['RUNNER_TEMP']) as temp:
+              path = pathlib.Path(temp) / 'release.p12'
+              path.write_bytes(key)
+              path.chmod(0o600)
+              env = dict(os.environ, JAM_APK_STORE_PATH=str(path), JAM_APK_STORE_PASSWORD=password, JAM_APK_KEY_ALIAS=alias)
+              subprocess.run(['gradle','--no-daemon',':app:assembleRelease',':manager:assembleDebug'], check=True, env=env)
+              apk = 'app/build/outputs/apk/release/app-release.apk'
+              signer = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools/35.0.0/apksigner'
+              verified = subprocess.check_output([str(signer), 'verify', '--print-certs', apk], text=True)
+              hashes = re.findall(r'Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-fA-F]+)', verified)
+              expected = '0e05be661fd7384d0d0e5b529a7c44b8dffbb9f888766bbfeab0151c747e5c2f'
+              if [h.lower() for h in hashes] != [expected]:
+                  raise SystemExit('APK signing certificate mismatch. Refusing to publish.')
+              print('APK signature verified: ' + expected)
+          PYTHON
 
       - name: Siapkan APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/JamMasjid-V2.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/JamMasjid-V2.apk
 
       - name: Upload Token Manager APK
         uses: actions/upload-artifact@v4

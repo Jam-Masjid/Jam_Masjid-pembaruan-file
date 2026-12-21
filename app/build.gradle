@@ -3,7 +3,32 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Release credentials are supplied only by the protected signing step.
+def apkSigningStore = System.getenv('JAM_APK_STORE_PATH')
+def apkSigningPassword = System.getenv('JAM_APK_STORE_PASSWORD')
+def apkSigningAlias = System.getenv('JAM_APK_KEY_ALIAS')
+def apkSigningReady = apkSigningStore && apkSigningPassword && apkSigningAlias
+
 android {
+    signingConfigs {
+        if (apkSigningReady) {
+            permanent {
+                storeFile file(apkSigningStore)
+                storeType 'PKCS12'
+                storePassword apkSigningPassword
+                keyAlias apkSigningAlias
+                keyPassword apkSigningPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (apkSigningReady) {
+                signingConfig signingConfigs.permanent
+            }
+        }
+    }
+
     namespace 'id.jammasjid.digital'
     compileSdk 35
 

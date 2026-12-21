@@ -27,7 +27,10 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
     @Volatile private var generation = 0L
     private val fields = setOf("announcement", "report", "message", "jumatKhatib", "jumatImam",
         "jumatMuadzin", "jumatTema", "pengajianTanggal", "pengajianJam", "pengajianPenceramah",
-        "pengajianTema", "displayMode", "frameStyle")
+        "pengajianTema", "displayMode", "frameStyle", "mosque", "location", "slideDuration",
+        "infoSlideDuration", "fridayMode", "youtube", "backgroundUrl", "scheduleMode", "latitude",
+        "longitude", "timezone", "hijriOffset", "times", "iq", "offsets", "kasAwal", "kasMasuk",
+        "kasKeluar", "kasNote", "barangTinggal", "barangInfo", "kehilanganList", "kehilanganInfo", "refreshNonce")
 
     fun start() { executor.scheduleWithFixedDelay({ sync() }, 0, 15, TimeUnit.SECONDS) }
     fun stop() { executor.shutdownNow() }

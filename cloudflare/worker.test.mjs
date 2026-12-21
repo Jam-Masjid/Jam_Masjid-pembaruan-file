@@ -129,3 +129,29 @@ test('new Blue Original and video mode are protected by TV capability; media nev
   assert.equal(state.config.displayMode,'video');
   assert.equal(state.pending,null);
 });
+
+test('extended online settings: typed allowlist, array conflict, old TV compatibility and ACK',async()=>{
+  const {call,tv,remote}=fixture();
+  const config={configVersion:2,mosque:'Masjid Uji',location:'Surabaya',kasAwal:1000,kasMasuk:200,kasKeluar:100,
+    slideDuration:15,infoSlideDuration:12,fridayMode:'auto',scheduleMode:'auto',latitude:-7.25,longitude:112.75,timezone:7,hijriOffset:0,
+    times:['04:00','05:20','11:30','14:50','17:45','19:00'],iq:['10','0','10','10','5','10'],offsets:['2','0','2','2','2','2'],
+    barangTinggal:'',barangInfo:'',kehilanganList:'',kehilanganInfo:'',youtube:'',backgroundUrl:'',kasNote:'',refreshNonce:'',
+    announcement:'Lama',logo:'private',pairingPin:'1234',serverVideos:['private']};
+  await call('/tv/sync',tv,{config:{announcement:'Lama',mosque:'Old'}});
+  assert.equal((await call('/remote/update',remote,{base:{mosque:'Old'},patch:{mosque:'Baru'}})).status,409);
+  await call('/tv/sync',tv,{config});
+  let state=await call('/remote/state',remote);
+  assert.equal(state.config.configVersion,2);
+  for(const field of ['logo','pairingPin','serverVideos']) assert.ok(!(field in state.config));
+  assert.deepEqual(state.config.times,config.times);
+  for(const patch of [{timezone:6},{latitude:91},{iq:['1','1','1','1','1','1']},{times:['24:00']},{youtube:'javascript:alert(1)'},{pairingPin:'0000'},{logo:'x'}])
+    assert.equal((await call('/remote/update',remote,{base:{},patch})).status,400);
+  assert.equal((await call('/remote/update',remote,{base:{times:config.times.map(()=> '00:00')},patch:{times:config.times}})).status,409);
+  const patch={mosque:'Masjid Baru',kasMasuk:250,times:['04:10',...config.times.slice(1)],barangTinggal:'Payung',refreshNonce:'reload-1'};
+  const base=Object.fromEntries(Object.keys(patch).map(k=>[k,config[k]]));
+  const queued=await call('/remote/update',remote,{base,patch});assert.equal(queued.status,202);
+  assert.equal((await call('/tv/sync',tv,{config:{announcement:'Lama'}})).pending,null);
+  const delivered=await call('/tv/sync',tv,{config});assert.deepEqual(delivered.pending.patch,patch);
+  await call('/tv/sync',tv,{config:{...config,...patch},ack:queued.id});
+  state=await call('/remote/state',remote);assert.equal(state.pending,null);assert.equal(state.config.kasMasuk,250);assert.deepEqual(state.config.times,patch.times);
+});

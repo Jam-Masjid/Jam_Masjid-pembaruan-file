@@ -9,31 +9,32 @@ const BASE='https://jam-masjid-relay.donyfar90.workers.dev';
 const SECRET='pm_'+'ab'.repeat(32);
 const HASH='ab'.repeat(32);
 const state=()=>({ok:true,online:true,config:{mosque:'Masjid Uji',announcement:'Lama'},pending:null});
-function fixture(saved=null,{reject=false,frameStyle}={}) {
+function fixture(saved=null,{reject=false,frameStyle,online=true,networkError=false,config={}}={}) {
   let stored=saved;
-  const nodes=new Map(), calls=[];
+  let simulatedOnline=online, simulatedNetworkError=networkError;
+  const nodes=new Map(), calls=[], listeners={};
   const get=id=>{
-    if(!nodes.has(id)) nodes.set(id,{value:'',textContent:'',hidden:id==='onlinePanel',disabled:false,style:{},classList:{toggle(){}},setAttribute(){},addEventListener(){}});
+    if(!nodes.has(id)) {const classes=new Set();nodes.set(id,{value:'',textContent:'',hidden:id==='onlinePanel'||id==='cloudConnBadge',disabled:false,style:{},classList:{toggle(c,on){on?classes.add(c):classes.delete(c);},contains(c){return classes.has(c);}},setAttribute(){},addEventListener(){}});}
     return nodes.get(id);
   };
   const storage=new Map(), window={RemotCloud:{
     load:()=>JSON.stringify(stored||{}),newPairing:()=>JSON.stringify({secret:SECRET,hash:HASH}),
     save:(base,secret)=>{stored={base,secret};return true;},forget:()=>{stored=null;}
-  },addEventListener(){}};
+  },addEventListener(name,fn){listeners[name]=fn;}};
   const fetchMock=async(url,options={})=>{
     calls.push({url,options});
     if(url.endsWith('/api/pair')) return new Response(JSON.stringify({paired:true,mosque:'Masjid Uji',cloudPairPending:true}));
-    if(url.endsWith('/remote/state')) { const data=state(); if(frameStyle!==undefined)data.config.frameStyle=frameStyle; return new Response(JSON.stringify(reject?{ok:false,error:'Token tidak valid'}:data),{status:reject?401:200}); }
+    if(url.endsWith('/remote/state')) { if(simulatedNetworkError)throw new Error('Network unavailable');const data=state();data.online=simulatedOnline; if(frameStyle!==undefined)data.config.frameStyle=frameStyle; Object.assign(data.config,config); return new Response(JSON.stringify(reject?{ok:false,error:'Token tidak valid'}:data),{status:reject?401:200}); }
     if(url.endsWith('/remote/update')) return new Response(JSON.stringify({ok:true,id:'update-1'}),{status:202});
     throw Error('Unexpected request '+url);
   };
-  const ctx=vm.createContext({window,document:{getElementById:get},location:{protocol:'http:',hostname:'remote.smartmasjid.local',search:''},
+  const ctx=vm.createContext({window,document:{getElementById:get,addEventListener(name,fn){listeners[name]=fn;}},location:{protocol:'http:',hostname:'remote.smartmasjid.local',search:''},
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},URL,URLSearchParams,AbortController,fetch:fetchMock,
     // Timers are inert in the tests; immediate commits are flushed explicitly.
     setTimeout:()=>1,clearTimeout:()=>{},console});
   vm.runInContext(code,ctx);
   vm.runInContext('loadAllConfig = async()=>{};',ctx);
-  return {get,calls,storage,ctx,stored:()=>stored,pair:()=>vm.runInContext('pairDevice()',ctx)};
+  return {get,calls,storage,ctx,listeners,setOnline:v=>{simulatedOnline=v;},setNetworkError:v=>{simulatedNetworkError=v;},stored:()=>stored,pair:()=>vm.runInContext('pairDevice()',ctx)};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 test('default URL; LAN pairing sends hash only; approval persists app credential and opens Online',async()=>{
@@ -53,6 +54,10 @@ test('stored access reconnects automatically after reopening',async()=>{
   const f=fixture({base:BASE,secret:SECRET}); await settle();
   assert.equal(f.get('onlinePanel').hidden,false);
   assert.equal(f.get('cloudTV').textContent,'TV online');
+  assert.equal(f.get('connBadge').hidden,true);
+  assert.equal(f.get('cloudConnBadge').hidden,false);
+  assert.equal(f.get('cloudConnBadge').textContent,'Online: TV terhubung');
+  assert.equal(f.get('cloudConnBadge').classList.contains('connected'),true);
   assert.equal(f.calls[0].url,BASE+'/remote/state');
   assert.equal(f.get('cloudToken').value,'');
 });
@@ -60,6 +65,8 @@ test('revoked access clears private credential and asks for pairing again',async
   const f=fixture({base:BASE,secret:SECRET},{reject:true}); await settle();
   assert.equal(f.stored(),null);
   assert.equal(f.get('cloudTV').textContent,'Akses ditolak');
+  assert.equal(f.get('cloudConnBadge').textContent,'Online: akses ditolak');
+  assert.equal(f.get('cloudConnBadge').classList.contains('connected'),false);
   assert.equal(f.get('cloudEditor').hidden,true);
 });
 
@@ -73,4 +80,84 @@ test('frame controls are enabled only when TV supports it, and online payload co
   await vm.runInContext('sendCloud()',f.ctx);
   const update=f.calls.find(c=>c.url.endsWith('/remote/update'));
   assert.deepEqual(JSON.parse(update.options.body),{patch:{frameStyle:'heritage'},base:{frameStyle:'modern'}});
+});
+
+test('online badge is independent of failed local pairing and follows the chosen tab',async()=>{
+ const f=fixture({base:BASE,secret:SECRET});await settle();
+ vm.runInContext("setConnectedBadge(false,'Wi-Fi lokal: tidak terhubung')",f.ctx);
+ assert.equal(f.get('connBadge').hidden,true);
+ assert.equal(f.get('cloudConnBadge').textContent,'Online: TV terhubung');
+ vm.runInContext("setMode('local')",f.ctx);
+ assert.equal(f.get('connBadge').hidden,false);
+ assert.equal(f.get('cloudConnBadge').hidden,true);
+ vm.runInContext("setMode('online')",f.ctx);await settle();
+ assert.equal(f.get('connBadge').hidden,true);
+ assert.equal(f.get('cloudConnBadge').hidden,false);
+ assert.equal(f.get('cloudConnBadge').textContent,'Online: TV terhubung');
+ assert.match(html,/\.badge-status\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+});
+
+test('online badge distinguishes TV offline, lost internet and reconnect without forgetting credentials',async()=>{
+ const f=fixture({base:BASE,secret:SECRET},{online:false});await settle();
+ assert.equal(f.get('cloudTV').textContent,'TV offline');
+ assert.equal(f.get('cloudConnBadge').textContent,'Online: Worker aktif, TV offline');
+ assert.equal(f.get('cloudConnBadge').classList.contains('connected'),false);
+ f.setNetworkError(true);await vm.runInContext('pollCloud()',f.ctx);
+ assert.equal(f.get('cloudConnBadge').textContent,'Online: koneksi terputus');
+ assert.deepEqual(f.stored(),{base:BASE,secret:SECRET});
+ f.setNetworkError(false);f.setOnline(true);await vm.runInContext('pollCloud()',f.ctx);
+ assert.equal(f.get('cloudConnBadge').textContent,'Online: TV terhubung');
+ assert.equal(f.get('cloudConnBadge').classList.contains('connected'),true);
+ vm.runInContext('forgetCloud()',f.ctx);
+ assert.equal(f.get('cloudConnBadge').textContent,'Online: belum terhubung');
+ assert.equal(f.get('cloudConnBadge').classList.contains('connected'),false);
+});
+
+test('approved key survives closing app, offline launch and Android resume without PIN or new pairing',async()=>{
+  const first=fixture();
+  first.get('baseUrl').value='http://192.168.1.50:8081';first.get('pairingPin').value='1234';
+  await first.pair();await settle();
+  const f=fixture(first.stored(),{networkError:true});await settle();
+  assert.deepEqual(f.stored(),{base:BASE,secret:SECRET});
+  assert.equal(f.get('cloudTV').textContent,'Offline — mencoba kembali');
+  f.setNetworkError(false);
+  vm.runInContext('window.onRemoteResume(null)',f.ctx);await settle();
+  assert.equal(f.get('cloudTV').textContent,'TV online');
+  assert.ok(f.calls.every(c=>c.url.endsWith('/remote/state')&&c.options.headers.Authorization==='Bearer '+SECRET));
+  f.setNetworkError(true);f.listeners.visibilitychange();await settle();
+  assert.deepEqual(f.stored(),{base:BASE,secret:SECRET});
+  f.setNetworkError(false);f.listeners.online();await settle();
+  assert.equal(f.get('cloudTV').textContent,'TV online');
+});
+const fullConfig={configVersion:2,videoVersion:1,mosque:'Masjid Uji',location:'Surabaya',slideDuration:15,infoSlideDuration:12,
+  fridayMode:'auto',youtube:'',backgroundUrl:'',scheduleMode:'auto',latitude:-7.2575,longitude:112.7521,timezone:7,hijriOffset:0,
+  times:['04:05','05:23','11:44','15:07','17:57','19:11'],iq:['15','0','10','10','5','10'],offsets:['2','0','2','2','2','2'],
+  kasAwal:100000,kasMasuk:5000,kasKeluar:2000,kasNote:'Kas',barangTinggal:'',barangInfo:'',kehilanganList:'',kehilanganInfo:'',refreshNonce:''};
+test('all non-media settings load online and only dirty fields are sent with correct JSON types',async()=>{
+  const f=fixture({base:BASE,secret:SECRET},{frameStyle:'modern',config:fullConfig});await settle();
+  assert.equal(f.get('cloudExtended').hidden,false);
+  assert.equal(f.get('c_t0').value,'04:05');
+  assert.equal(f.get('c_iq1').disabled,true);
+  assert.equal(f.get('c_kasAwal').value,'100000');
+  f.get('c_t0').value='04:10';f.get('c_kasMasuk').value='7000';f.get('c_barangTinggal').value='Payung';
+  await vm.runInContext('sendCloud()',f.ctx);
+  const body=JSON.parse(f.calls.findLast(c=>c.url.endsWith('/remote/update')).options.body);
+  assert.deepEqual(body,{patch:{times:['04:10','05:23','11:44','15:07','17:57','19:11'],kasMasuk:7000,barangTinggal:'Payung'},
+    base:{times:fullConfig.times,kasMasuk:5000,barangTinggal:''}});
+});
+test('old TV keeps legacy online settings; refresh is a dedicated queued command on new TV',async()=>{
+  const old=fixture({base:BASE,secret:SECRET});await settle();
+  assert.equal(old.get('cloudExtended').hidden,true);
+  assert.equal(old.get('cloudReload').hidden,true);
+  const f=fixture({base:BASE,secret:SECRET},{frameStyle:'modern',config:fullConfig});await settle();
+  assert.equal(f.get('cloudReload').hidden,false);
+  await vm.runInContext('sendCloud({reload:true})',f.ctx);
+  const {patch,base}=JSON.parse(f.calls.findLast(c=>c.url.endsWith('/remote/update')).options.body);
+  assert.deepEqual(Object.keys(patch),['refreshNonce']);assert.ok(patch.refreshNonce);assert.deepEqual(base,{refreshNonce:''});
+});
+test('server refreshes untouched inputs while preserving unsaved edits and pairing',async()=>{
+  const config={...fullConfig};const f=fixture({base:BASE,secret:SECRET},{frameStyle:'modern',config});await settle();
+  f.get('c_kasMasuk').value='8000';config.kasAwal=120000;
+  await vm.runInContext('pollCloud()',f.ctx);
+  assert.equal(f.get('c_kasAwal').value,'120000');assert.equal(f.get('c_kasMasuk').value,'8000');
 });

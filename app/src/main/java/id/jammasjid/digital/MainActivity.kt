@@ -381,11 +381,70 @@ class LocalServer(
         return current
     }
 
+    // Additional cloud settings are explicitly allowlisted and validated; local API is unchanged.
+    private val cloudTextLimits = mapOf("mosque" to 200, "location" to 300, "youtube" to 2048,
+        "backgroundUrl" to 2048, "kasNote" to 6000, "barangTinggal" to 6000, "barangInfo" to 1000,
+        "kehilanganList" to 6000, "kehilanganInfo" to 1000, "refreshNonce" to 64)
+    private val cloudNumberRanges = mapOf("slideDuration" to (5.0..86400.0), "infoSlideDuration" to (5.0..86400.0),
+        "latitude" to (-90.0..90.0), "longitude" to (-180.0..180.0), "hijriOffset" to (-3.0..3.0),
+        "kasAwal" to (-1e12..1e12), "kasMasuk" to (-1e12..1e12), "kasKeluar" to (-1e12..1e12))
+    private val cloudArrays = setOf("times", "iq", "offsets")
+    private fun extendedCloudField(field: String): Boolean = field in cloudTextLimits || field in cloudNumberRanges ||
+        field in cloudArrays || field in setOf("scheduleMode", "fridayMode", "timezone")
+
+    private fun validCloudValue(field: String, value: Any?): Boolean {
+        if (field in cloudTextLimits) {
+            if (value !is String || value.length > cloudTextLimits.getValue(field)) return false
+            if (field == "mosque" && value.isBlank()) return false
+            if (field == "refreshNonce") return value.isEmpty() || value.matches(Regex("[a-zA-Z0-9_-]{1,64}"))
+            if (field in setOf("youtube", "backgroundUrl") && value.isNotEmpty()) {
+                return try { val uri = java.net.URI(value); uri.scheme in setOf("http", "https") &&
+                    !uri.host.isNullOrBlank() && uri.userInfo == null } catch (_: Exception) { false }
+            }
+            return true
+        }
+        if (field in cloudNumberRanges) {
+            if (value !is Number) return false
+            val n = value.toDouble()
+            return n.isFinite() && n in cloudNumberRanges.getValue(field) &&
+                (field !in setOf("slideDuration", "infoSlideDuration", "hijriOffset") || n % 1.0 == 0.0)
+        }
+        if (field == "timezone") return value is Number && value.toDouble() in setOf(7.0, 8.0, 9.0)
+        if (field == "scheduleMode") return value in setOf("auto", "manual")
+        if (field == "fridayMode") return value in setOf("auto", "always_jumuah", "always_dzuhur")
+        if (field in cloudArrays) {
+            if (value !is JSONArray || value.length() != 6) return false
+            return (0..5).all { i ->
+                val v = value.opt(i)
+                if (v !is String) false
+                else if (field == "times") v.matches(Regex("([01][0-9]|2[0-3]):[0-5][0-9]"))
+                else {
+                    val n = v.toIntOrNull()
+                    v.matches(Regex("-?[0-9]{1,2}")) && n != null &&
+                        (if (field == "iq") n in 0..60 && (i != 1 || n == 0) else n in -30..30)
+                }
+            }
+        }
+        return value is String && value.length <= 6000 &&
+            (field != "displayMode" || value in setOf("background", "info", "youtube", "auto", "video")) &&
+            (field != "frameStyle" || value in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic"))
+    }
+
     @Synchronized
     fun cloudSnapshot(fields: Set<String>): JSONObject {
         val config = readConfig()
-        val result = JSONObject().put("mosque", config.optString("mosque")).put("videoVersion", 1)
-        fields.forEach { field -> result.put(field, config.optString(field, "")) }
+        val result = JSONObject().put("mosque", config.optString("mosque")).put("videoVersion", 1).put("configVersion", 2)
+        fields.forEach { field ->
+            val value: Any = when {
+                field in cloudNumberRanges || field == "timezone" -> config.optDouble(field)
+                field in cloudArrays -> {
+                    val arr = config.optJSONArray(field) ?: JSONArray()
+                    JSONArray((0 until arr.length()).map { arr.optString(it) })
+                }
+                else -> config.optString(field, "")
+            }
+            if (!extendedCloudField(field) || validCloudValue(field, value)) result.put(field, value)
+        }
         return result
     }
 
@@ -393,19 +452,12 @@ class LocalServer(
     fun applyCloudPatch(patch: JSONObject, fields: Set<String>) {
         val clean = JSONObject()
         for (field in fields) {
-            if (patch.has(field) && patch.opt(field) is String) {
-                val value = patch.getString(field)
-                if (value.length <= 6000 &&
-                    (field != "displayMode" || value in setOf("background", "info", "youtube", "auto", "video")) &&
-                    (field != "frameStyle" || value in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic"))) {
-                    clean.put(field, value)
-                }
-            }
+            if (patch.has(field) && validCloudValue(field, patch.opt(field))) clean.put(field, patch.get(field))
         }
         require(clean.length() == patch.length())
         if (clean.length() > 0) {
             writeConfig(clean)
-            onStateChanged("config")
+            onStateChanged(if (clean.has("refreshNonce")) "reload" else "config")
         }
     }
 

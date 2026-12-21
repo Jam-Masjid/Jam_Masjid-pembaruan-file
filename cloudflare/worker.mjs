@@ -9,6 +9,31 @@ const TEXT_FIELDS = {
   jumatKhatib: 200, jumatImam: 200, jumatMuadzin: 200, jumatTema: 500,
   pengajianTanggal: 10, pengajianJam: 30, pengajianPenceramah: 200, pengajianTema: 500
 };
+// Version 2 adds only display settings, not LAN credentials or uploaded media.
+const EXT_TEXT = {mosque:200, location:300, youtube:2048, backgroundUrl:2048, kasNote:6000,
+  barangTinggal:6000, barangInfo:1000, kehilanganList:6000, kehilanganInfo:1000, refreshNonce:64};
+const EXT_ENUM = {scheduleMode:['auto','manual'],fridayMode:['auto','always_jumuah','always_dzuhur'],timezone:[7,8,9]};
+const EXT_NUM = {slideDuration:[5,86400],infoSlideDuration:[5,86400],latitude:[-90,90],longitude:[-180,180],
+  hijriOffset:[-3,3],kasAwal:[-1e12,1e12],kasMasuk:[-1e12,1e12],kasKeluar:[-1e12,1e12]};
+const EXT_ARRAY = ['times','iq','offsets'];
+const extended = key => Object.hasOwn(EXT_TEXT,key)||Object.hasOwn(EXT_ENUM,key)||Object.hasOwn(EXT_NUM,key)||EXT_ARRAY.includes(key);
+function validExtended(key,val) {
+  if(Object.hasOwn(EXT_TEXT,key)) {
+    if(typeof val!=='string'||val.length>EXT_TEXT[key]||(key==='mosque'&&!val.trim())) return false;
+    if(key==='youtube'||key==='backgroundUrl') {
+      if(!val) return true;
+      try {const u=new URL(val);return ['http:','https:'].includes(u.protocol)&&!!u.hostname&&!u.username&&!u.password;} catch (_) {return false;}
+    }
+    return key!=='refreshNonce'||!val||/^[a-zA-Z0-9_-]{1,64}$/.test(val);
+  }
+  if(Object.hasOwn(EXT_ENUM,key)) return EXT_ENUM[key].includes(val);
+  if(Object.hasOwn(EXT_NUM,key)) return typeof val==='number'&&Number.isFinite(val)&&val>=EXT_NUM[key][0]&&val<=EXT_NUM[key][1]&&
+    (!['slideDuration','infoSlideDuration','hijriOffset'].includes(key)||Number.isInteger(val));
+  if(!Array.isArray(val)||val.length!==6) return false;
+  if(key==='times') return val.every(x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x));
+  return val.every((x,i)=>typeof x==='string'&&/^-?\d{1,2}$/.test(x)&&Number(x)>=(key==='iq'?0:-30)&&Number(x)<=(key==='iq'?60:30)&&(key!=='iq'||i!==1||Number(x)===0));
+}
+const sameValue=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
 const modes = ['background', 'info', 'youtube', 'auto', 'video'];
 const frames = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic'];
 const headers = {
@@ -27,6 +52,8 @@ function selectConfig(value, strict=false) {
     if (key === 'displayMode' && modes.includes(val)) out[key] = val;
     else if (key === 'frameStyle' && frames.includes(val)) out[key] = val;
     else if (Object.hasOwn(TEXT_FIELDS,key) && typeof val === 'string' && val.length <= TEXT_FIELDS[key]) out[key] = val;
+    else if (extended(key) && validExtended(key,val) && (strict || value.configVersion===2)) out[key] = val;
+    else if (!strict && key === 'configVersion' && val === 2) out.configVersion = 2;
     else if (!strict && key === 'videoVersion' && val === 1) out.videoVersion = 1;
     else if (!strict && key === 'mosque' && typeof val === 'string') out.mosque = val.slice(0,200);
     else if (strict) throw new Error('Kolom tidak diizinkan atau terlalu panjang: ' + key);
@@ -198,7 +225,7 @@ export class MosqueRelay {
         state.config=config;
         state.lastSeen=Date.now();
         this.save(state);
-        return json({ok:true,pending:state.pending});
+        return json({ok:true,pending:state.pending && Object.keys(state.pending.patch).some(extended) && config.configVersion!==2 ? null : state.pending});
       }
       if(endpoint==='/remote/state') return json({ok:true,config:state.config,lastSeen:state.lastSeen,
         pending:state.pending,applied:state.applied,online:Date.now()-state.lastSeen<45000});
@@ -206,11 +233,12 @@ export class MosqueRelay {
         if(!state.config) return json({ok:false,error:'Hubungkan TV terlebih dahulu'},409);
         if(state.pending) return json({ok:false,error:'Masih ada perubahan menunggu TV'},409);
         const patch=selectConfig(body.patch,true);
+        if(Object.keys(patch).some(extended) && state.config.configVersion!==2) return json({ok:false,error:'Perbarui aplikasi TV untuk pengaturan lengkap'},409);
         if(!Object.keys(patch).length) return json({ok:false,error:'Tidak ada perubahan'},400);
         if(Object.hasOwn(patch,'frameStyle') && !frames.includes(state.config.frameStyle)) return json({ok:false,error:'Perbarui aplikasi TV untuk mengganti frame'},409);
         if((patch.frameStyle==='classic' || patch.displayMode==='video') && state.config.videoVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk frame biru dan video lokal'},409);
         const base=selectConfig(body.base,true);
-        if(Object.keys(patch).some(key=>(base[key]??'')!==(state.config[key]??''))) return json({ok:false,error:'Data TV berubah. Muat ulang sebelum mengirim'},409);
+        if(Object.keys(patch).some(key=>!sameValue(base[key],state.config[key]))) return json({ok:false,error:'Data TV berubah. Muat ulang sebelum mengirim'},409);
         state.pending={id:crypto.randomUUID(),patch,createdAt:Date.now()};
         this.save(state);
         return json({ok:true,queued:true,id:state.pending.id},202);

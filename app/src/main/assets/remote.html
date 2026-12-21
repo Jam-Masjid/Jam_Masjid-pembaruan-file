@@ -41,6 +41,8 @@
       color: #94a3b8;
     }
     .badge-status.connected { background: #065f46; color: #a7f3d0; }
+    .badge-status.waiting { background: #554832; color: #fae1ac; }
+    .badge-status[hidden] { display: none !important; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -156,6 +158,7 @@
     .cloud-status-line{display:flex;justify-content:space-between;gap:8px;align-items:center;}
     #cloudTV{padding:5px 10px;background:#24443f;color:#d6eadf;font-weight:700;border-radius:999px;font-size:.75rem;}
     .cloud-help{font-size:.84rem;color:var(--muted);line-height:1.5;}
+    #cloudExtended[hidden],#cloudReload[hidden]{display:none!important;}
     .online-note{font-size:.85rem;color:var(--muted);line-height:1.45;margin:10px 0;}
 
     .frame-thumb {position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:7px;background:radial-gradient(ellipse at 65% 25%,#658991,#214b44 46%,#102a30);color:#f9f5e6;--mini:#183e37;--minia:#e6c47f;}
@@ -204,7 +207,8 @@
     <header>
       <h1>Remot Masjid</h1>
       <p>Kelola informasi dan layar masjid dari Wi-Fi lokal atau internet.</p>
-      <div id="connBadge" class="badge-status">Belum Terhubung</div>
+      <div id="connBadge" class="badge-status" role="status" aria-live="polite">Wi-Fi lokal: belum terhubung</div>
+      <div id="cloudConnBadge" class="badge-status" role="status" aria-live="polite" hidden>Online: belum terhubung</div>
     </header>
 
     <nav class="mode-switch" aria-label="Mode koneksi">
@@ -240,8 +244,112 @@
         <div class="grid-2"><div><label for="c_pengajianTanggal">Tanggal</label><input id="c_pengajianTanggal" type="date"></div><div><label for="c_pengajianJam">Jam</label><input id="c_pengajianJam" maxlength="30"></div></div>
         <label for="c_pengajianPenceramah">Penceramah</label><input id="c_pengajianPenceramah" maxlength="200">
         <label for="c_pengajianTema">Tema kajian</label><input id="c_pengajianTema" maxlength="500">
-        <p class="online-note">Perubahan hanya dikirim untuk kolom yang diedit. Jika TV offline, pesan mengantre sampai tersambung kembali. Foto dan jadwal salat tetap melalui Wi-Fi lokal.</p>
-        <button id="cloudSend" type="button" onclick="sendCloud()">Kirim perubahan ke TV</button>
+        <div id="cloudExtended" hidden>
+        <h2>Identitas Masjid & Tampilan</h2>
+        <div class="grid-2">
+          <div><label for="c_mosque">Nama Masjid</label><input id="c_mosque" maxlength="200"></div>
+          <div><label for="c_location">Alamat & Telepon</label><input id="c_location" maxlength="300"></div>
+          <div><label for="c_slideDuration">Durasi Slideshow Foto (detik)</label><input id="c_slideDuration" type="number" min="5" max="86400"></div>
+          <div><label for="c_infoSlideDuration">Durasi Slide Informasi (detik)</label><input id="c_infoSlideDuration" type="number" min="5" max="86400"></div>
+          <div><label for="c_fridayMode">Tampilan Kolom Jumat</label><select id="c_fridayMode"><option value="auto">Otomatis saat Jumat</option><option value="always_jumuah">Selalu Jumu'ah</option><option value="always_dzuhur">Selalu Dzuhur</option></select></div>
+        </div>
+        <label for="c_youtube">URL Video / Live YouTube</label><input id="c_youtube" type="url" maxlength="2048">
+        <label for="c_backgroundUrl">URL Gambar Background Online</label><input id="c_backgroundUrl" type="url" maxlength="2048">
+        <h2>Laporan Kas</h2><div class="grid-2">
+          <div><label for="c_kasAwal">Saldo Awal Kas (Rp)</label><input id="c_kasAwal" type="number"></div>
+          <div><label for="c_kasMasuk">Pemasukan Pekan Ini (Rp)</label><input id="c_kasMasuk" type="number"></div>
+          <div><label for="c_kasKeluar">Pengeluaran Pekan Ini (Rp)</label><input id="c_kasKeluar" type="number"></div>
+          <div><label for="c_kasNote">Keterangan Kas</label><input id="c_kasNote" maxlength="6000"></div>
+        </div>
+<h2>Wilayah & Jadwal Waktu Salat</h2>
+        <div class="grid-2">
+          <div>
+            <label for="c_scheduleMode">Sumber Jadwal Salat</label>
+            <select id="c_scheduleMode">
+              <option value="auto">Otomatis Koordinat (Kemenag RI)</option>
+              <option value="manual">Input Manual</option>
+            </select>
+          </div>
+          <div>
+            <label for="c_cityPreset">Pilih Kota Cepat</label>
+            <select id="c_cityPreset" onchange="applyCloudCityPreset(this.value)">
+              <option value="">-- Pilih Kota --</option>
+              <option value="-7.2575,112.7521,7">Surabaya (WIB)</option>
+              <option value="-7.4478,112.7183,7">Sidoarjo (WIB)</option>
+              <option value="-7.1568,112.6555,7">Gresik (WIB)</option>
+              <option value="-7.9666,112.6326,7">Malang (WIB)</option>
+              <option value="-6.2088,106.8456,7">DKI Jakarta (WIB)</option>
+              <option value="-6.9175,107.6191,7">Bandung (WIB)</option>
+              <option value="-6.9667,110.4167,7">Semarang (WIB)</option>
+              <option value="-7.7956,110.3695,7">Yogyakarta (WIB)</option>
+              <option value="3.5952,98.6722,7">Medan (WIB)</option>
+              <option value="-8.6705,115.2126,8">Denpasar (WITA)</option>
+              <option value="-5.1477,119.4327,8">Makassar (WITA)</option>
+              <option value="-2.5916,140.6690,9">Jayapura (WIT)</option>
+            </select>
+          </div>
+          <div>
+            <label for="c_latitude">Latitude</label>
+            <input id="c_latitude" type="number" step="any" />
+          </div>
+          <div>
+            <label for="c_longitude">Longitude</label>
+            <input id="c_longitude" type="number" step="any" />
+          </div>
+          <div>
+            <label for="c_timezone">Zona Waktu</label>
+            <select id="c_timezone">
+              <option value="7">WIB (UTC +7)</option>
+              <option value="8">WITA (UTC +8)</option>
+              <option value="9">WIT (UTC +9)</option>
+            </select>
+          </div>
+          <div>
+            <label for="c_hijriOffset">Koreksi Hijriah (Hari)</label>
+            <input id="c_hijriOffset" type="number" min="-3" max="3" value="0" />
+          </div>
+        </div>
+
+        <h3>Jam Salat Manual (HH:MM)</h3>
+        <div class="grid-3">
+          <div><label>Subuh</label><input id="c_t0" type="time" /></div>
+          <div><label>Syuruq</label><input id="c_t1" type="time" /></div>
+          <div><label>Dzuhur</label><input id="c_t2" type="time" /></div>
+          <div><label>Ashar</label><input id="c_t3" type="time" /></div>
+          <div><label>Maghrib</label><input id="c_t4" type="time" /></div>
+          <div><label>Isya</label><input id="c_t5" type="time" /></div>
+        </div>
+
+        <h3>Jeda Iqomah (Menit)</h3>
+        <div class="grid-3">
+          <div><label>Subuh</label><input id="c_iq0" type="number" min="0" max="60" /></div>
+          <div><label>Syuruq</label><input id="c_iq1" type="number" value="0" disabled /></div>
+          <div><label>Dzuhur</label><input id="c_iq2" type="number" min="0" max="60" /></div>
+          <div><label>Ashar</label><input id="c_iq3" type="number" min="0" max="60" /></div>
+          <div><label>Maghrib</label><input id="c_iq4" type="number" min="0" max="60" /></div>
+          <div><label>Isya</label><input id="c_iq5" type="number" min="0" max="60" /></div>
+        </div>
+
+        <h3>Koreksi / Ihtiyat Waktu Salat (Menit)</h3>
+        <div class="grid-3">
+          <div><label>Subuh</label><input id="c_off0" type="number" min="-30" max="30" /></div>
+          <div><label>Syuruq</label><input id="c_off1" type="number" min="-30" max="30" /></div>
+          <div><label>Dzuhur</label><input id="c_off2" type="number" min="-30" max="30" /></div>
+          <div><label>Ashar</label><input id="c_off3" type="number" min="-30" max="30" /></div>
+          <div><label>Maghrib</label><input id="c_off4" type="number" min="-30" max="30" /></div>
+          <div><label>Isya</label><input id="c_off5" type="number" min="-30" max="30" /></div>
+        </div>
+      
+<h2>Pengumuman Barang Ketinggalan</h2>
+        <label for="c_barangTinggal">Daftar Barang (satu barang per baris)</label><textarea id="c_barangTinggal" maxlength="6000"></textarea>
+        <label for="c_barangInfo">Info Pengambilan</label><input id="c_barangInfo" maxlength="1000">
+        <h2>Pengumuman Barang Kehilangan</h2>
+        <label for="c_kehilanganList">Daftar Barang yang Dicari</label><textarea id="c_kehilanganList" maxlength="6000"></textarea>
+        <label for="c_kehilanganInfo">Kontak Pemilik / Pengurus</label><input id="c_kehilanganInfo" maxlength="1000">
+        </div>
+        <p id="cloudCapability" class="online-note">Pengaturan tambahan memerlukan versi TV dan Worker yang mendukungnya.</p>
+        <p class="online-note">Hanya kolom yang diubah akan dikirim. Jika TV offline, perubahan mengantre. Upload dan penghapusan foto, logo, foto penceramah dan video tetap melalui Wi-Fi lokal.</p>
+        <div class="btn-row"><button id="cloudSend" type="button" onclick="sendCloud()">Simpan &amp; terapkan ke TV</button><button id="cloudReload" type="button" class="secondary" onclick="sendCloud({reload:true})" hidden>Refresh layar TV</button></div>
         <div class="status-box" id="cloudDelivery" role="status">Belum ada perubahan dikirim.</div>
       </div>
     </section>
@@ -578,8 +686,8 @@
       el('scheduleMode').value = 'auto';
     }
 
-    let localPairBusy = false, localScanBusy = false;
-    async function pairDevice({allowCloud=true}={}) {
+    let localPairBusy = false, localScanBusy = false, localLoaded = false;
+    async function pairDevice({allowCloud=true,refreshConfig=true}={}) {
       if (localPairBusy) return false;
       const base = getBaseUrl();
       const pin = getPin();
@@ -588,7 +696,7 @@
         return;
       }
       if (!/^\d{4,8}$/.test(pin)) {
-        setConnectedBadge(false, 'Belum Pairing');
+        setConnectedBadge(false, 'Wi-Fi lokal: belum pairing');
         el('pairStatus').textContent = 'Masukkan PIN Pairing 4–8 angka yang tampil di layar Jam Masjid.';
         return;
       }
@@ -607,21 +715,22 @@
         }, 6000);
         const data = await res.json();
         if (!res.ok || !data.paired) {
-          setConnectedBadge(false, 'Pairing Gagal');
+          setConnectedBadge(false, 'Wi-Fi lokal: pairing gagal');
           el('pairStatus').textContent = 'Gagal Pairing: ' + (data.error || 'PIN salah atau server tidak merespons');
           return;
         }
-        setConnectedBadge(true, 'Lokal: ' + (data.mosque || base));
+        setConnectedBadge(true, 'Wi-Fi lokal: ' + (data.mosque || base));
         el('pairStatus').textContent = 'Berhasil pairing dengan ' + (data.mosque || 'Smart Masjid') + ' (' + base + ')!';
         if (candidate && data.cloudPairPending) {
           activatePairedCloud(candidate);
         } else if (candidate) {
           el('pairStatus').textContent += '\nOnline belum siap. Aktifkan TV dengan kode Token Manager atau token lama, atau tunggu permintaan pairing sebelumnya selesai, lalu ulangi pairing.';
         }
-        await loadAllConfig();
+        if(refreshConfig || !localLoaded) localLoaded=await loadAllConfig()===true;
         return true;
       } catch (err) {
-        setConnectedBadge(false, 'Tidak Terhubung');
+        setConnectedBadge(false, 'Wi-Fi lokal: tidak terhubung');
+        localLoaded=false;
         el('pairStatus').textContent = `Tidak dapat menjangkau ${base}.
 Pastikan HP dan TV terhubung ke Wi-Fi yang sama dan aplikasi Jam Masjid terbuka.
 Detail: ${err.message}`;
@@ -841,9 +950,11 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const cfg = await res.json();
         fillConfigForm(cfg);
-        setConnectedBadge(true, 'Terhubung: ' + (cfg.mosque || base));
+        setConnectedBadge(true, 'Wi-Fi lokal: ' + (cfg.mosque || base));
+        return true;
       } catch (err) {
         if(!pairingCloud) el('pairStatus').textContent = 'Gagal memuat data: ' + err.message;
+        return false;
       }
     }
 
@@ -1111,17 +1222,76 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     const DEFAULT_CLOUD = 'https://jam-masjid-relay.donyfar90.workers.dev';
     const nativeCloud = typeof window.RemotCloud === 'object' ? window.RemotCloud : null;
     let pairingCloud=false;
-    const cloudFields = ['frameStyle','announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
+    const legacyCloudFields = ['frameStyle','announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
+    const extendedFields=['mosque','location','slideDuration','infoSlideDuration','fridayMode','youtube','backgroundUrl','scheduleMode',
+      'latitude','longitude','timezone','hijriOffset','times','iq','offsets','kasAwal','kasMasuk','kasKeluar','kasNote','barangTinggal','barangInfo','kehilanganList','kehilanganInfo'];
+    const numericCloud=new Set(['slideDuration','infoSlideDuration','latitude','longitude','timezone','hijriOffset','kasAwal','kasMasuk','kasKeluar']);
+    const arrayCloud={times:'t',iq:'iq',offsets:'off'};
+    const cloudFields=[...legacyCloudFields,...extendedFields];
+    const cloudControls=key=>Object.hasOwn(arrayCloud,key)?Array.from({length:6},(_,i)=>el('c_'+arrayCloud[key]+i)):[el('c_'+key)];
+    function cloudControlValue(key) {
+      const controls=cloudControls(key);
+      if(Object.hasOwn(arrayCloud,key)) return controls.map((input,i)=>key==='iq'&&i===1?'0':input.value);
+      const raw=controls[0].value;
+      if(numericCloud.has(key)) {
+        if(String(raw).trim()==='' || !Number.isFinite(Number(raw))) throw new Error('Isi angka yang valid untuk '+key);
+        return Number(raw);
+      }
+      return raw;
+    }
+    const sameCloudValue=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    function applyCloudCityPreset(val) {
+      if(!val) return;
+      const [lat,lng,tz]=val.split(',');
+      el('c_latitude').value=lat;el('c_longitude').value=lng;el('c_timezone').value=tz;el('c_scheduleMode').value='auto';
+    }
+    function setCloudControls(data,busy=false) {
+      const config=data.config||{};
+      const full=config.configVersion===2;
+      el('cloudExtended').hidden=!full;
+      el('cloudCapability').hidden=full;
+      el('cloudReload').hidden=!full||!Object.hasOwn(config,'refreshNonce');
+      el('cloudReload').disabled=busy||!!data.pending||!onlineBase;
+      cloudFields.forEach(key=>cloudControls(key).forEach((input,i)=>{
+        input.disabled=busy||!!data.pending||
+          (key==='frameStyle'&&!supportedFrame(config.frameStyle))||
+          (extendedFields.includes(key)&&(!full||!Object.hasOwn(config,key)))||
+          (key==='iq'&&i===1);
+      }));
+      el('c_cityPreset').disabled=busy||!!data.pending||!full;
+    }
+
     let onlineBase = null, cloudPendingId = null, cloudTimer = null, cloudBusy = false, cloudPollBusy = false;
     let cloudSession = null;
     let remembered=null;
     if(nativeCloud) {
       try { const saved=JSON.parse(nativeCloud.load()); if(saved.base && saved.secret) remembered=saved; } catch (_) {}
-      el('cloudHelp').textContent='Pairing Wi-Fi memberi akses online setelah persetujuan TV. Kunci HP disimpan privat di aplikasi.';
+      el('cloudHelp').textContent='Pairing cukup sekali. Akses HP tersimpan privat dan tersambung otomatis saat aplikasi dibuka kembali.';
       el('cloudForget').hidden=false;
     }
     el('cloudUrl').value = remembered?.base || localStorage.getItem('masjid.cloud.url') || DEFAULT_CLOUD;
     if(remembered) cloudSession=remembered;
+
+    // Independent indicators: a failed LAN pairing must never overwrite a working Cloudflare session.
+    function setCloudStatus(status) {
+      const states = {
+        idle: ['Online: belum terhubung','Belum terhubung','#24443f',false,false],
+        checking: ['Online: menghubungkan…','Memeriksa TV','#554832',false,true],
+        online: ['Online: TV terhubung','TV online','#146044',true,false],
+        tvOffline: ['Online: Worker aktif, TV offline','TV offline','#554832',false,true],
+        waiting: ['Online: menunggu sinkronisasi TV','Menunggu TV','#554832',false,true],
+        lost: ['Online: koneksi terputus','Offline — mencoba kembali','#554832',false,true],
+        failed: ['Online: gagal terhubung','Gagal terhubung','#554832',false,true],
+        denied: ['Online: akses ditolak','Akses ditolak','#733c42',false,false]
+      };
+      const [header,detail,color,connected,waiting] = states[status] || states.idle;
+      const badge=el('cloudConnBadge');
+      badge.textContent=header;
+      badge.classList.toggle('connected',connected);
+      badge.classList.toggle('waiting',waiting);
+      el('cloudTV').textContent=detail;
+      el('cloudTV').style.background=color;
+    }
 
     function setMode(mode) {
       const cloud = mode === 'online';
@@ -1131,6 +1301,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         el(id).setAttribute('aria-pressed',String(active));
       }
       el('connBadge').hidden = cloud;
+      el('cloudConnBadge').hidden = !cloud;
       if (cloud) { if (cloudSession) pollCloud(); }
       else {
         clearTimeout(cloudTimer); cloudTimer=null;
@@ -1172,7 +1343,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       if(nativeCloud) nativeCloud.forget();
       remembered=null; cloudSession=null; onlineBase=null; cloudPendingId=null;
       clearTimeout(cloudTimer); el('cloudToken').value=''; el('cloudEditor').hidden=true;
-      el('cloudTV').textContent='Belum terhubung';
+      setCloudStatus('idle');
       el('cloudMessage').textContent='Akses di HP ini dilupakan. Pairing Wi-Fi untuk menghubungkan kembali. Untuk mencabut akses di server, gunakan menu Kelola akses remot di TV.';
     }
     async function activatePairedCloud(candidate) {
@@ -1210,18 +1381,17 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       if(window.localSubnet && base && !new URL(base).hostname.startsWith(window.localSubnet+'.')) {
         await scanLocalNetwork({automatic:true}); return;
       }
-      if(!await pairDevice({allowCloud:false}) && window.localSubnet && !localScanBusy) await scanLocalNetwork({automatic:true});
+      if(!await pairDevice({allowCloud:false,refreshConfig:!localLoaded}) && window.localSubnet && !localScanBusy) await scanLocalNetwork({automatic:true});
     }
     function accessRejected() {
       if(nativeCloud) nativeCloud.forget();
       remembered=null; cloudSession=null; onlineBase=null; cloudPendingId=null;
       clearTimeout(cloudTimer); el('cloudEditor').hidden=true;
-      el('cloudTV').textContent='Akses ditolak';
+      setCloudStatus('denied');
       el('cloudMessage').textContent='Akses online tidak valid atau dicabut. Pairing Wi-Fi ulang atau gunakan token manual.';
     }
     function renderCloudState(data) {
-      el('cloudTV').textContent=data.online?'TV online':'TV offline';
-      el('cloudTV').style.background=data.online?'#146044':'#554832';
+      setCloudStatus(data.online===true?'online':data.config?'tvOffline':'waiting');
       const applied = data.applied && data.applied.id === cloudPendingId;
       if(applied) {
         el('cloudDelivery').textContent='Terkonfirmasi — TV telah menyimpan perubahan.';
@@ -1232,21 +1402,31 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         el('cloudDelivery').textContent='Kode pengiriman belum terkonfirmasi. Muat ulang untuk memeriksa.';
       }
       el('cloudSend').disabled=!!data.pending || !onlineBase || cloudBusy;
-      cloudFields.forEach(key => el('c_'+key).disabled=!!data.pending || (key==='frameStyle' && !supportedFrame(data.config?.frameStyle)));
+      setCloudControls(data,cloudBusy);
       return applied;
     }
-    function fillCloud(data) {
-      onlineBase = {};
+    function fillCloud(data,{merge=false}={}) {
+      if(!merge || !onlineBase) onlineBase = {};
       enableVideoFeatures('c_',data.config.videoVersion===1);
       for (const key of cloudFields) {
+        if(extendedFields.includes(key) && (data.config.configVersion!==2 || !Object.hasOwn(data.config,key))) {
+          delete onlineBase[key]; continue;
+        }
         const value=data.config[key] ?? '';
+        if(merge && Object.hasOwn(onlineBase,key)) {
+          try { if(!sameCloudValue(cloudControlValue(key),onlineBase[key])) continue; }
+          catch(_) { continue; } // don't overwrite an unfinished input
+        }
         onlineBase[key]=value;
         if (key==='frameStyle') {
           el('c_frameStyle').value=supportedFrame(value)?value:'modern';
           paintFramePreview('c_frameStyle','cloudFramePreview');
           el('c_frameHelp').textContent=supportedFrame(value)?'Pilih frame, lalu kirim perubahan ke TV.':'Perbarui aplikasi TV agar dapat memilih frame online.';
-        } else el('c_'+key).value=value;
+        } else if(Object.hasOwn(arrayCloud,key)) cloudControls(key).forEach((input,i)=>{input.value=value[i]??'';});
+        else el('c_'+key).value=String(value);
       }
+      if(data.config.configVersion===2 && Object.hasOwn(data.config,'refreshNonce')) onlineBase.refreshNonce=data.config.refreshNonce;
+      else delete onlineBase.refreshNonce;
       el('cloudMosque').textContent=data.config.mosque || 'Jam Masjid';
       el('cloudEditor').hidden=false;
     }
@@ -1261,16 +1441,16 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       try {
         const data=await cloudRequest(session,'/remote/state');
         if(session!==cloudSession || cloudBusy) return;
-        el('cloudMessage').textContent='Worker terhubung. Akses online aktif.';
+        el('cloudMessage').textContent=data.online?'Worker terhubung. Akses online aktif.':data.config?'Worker terhubung, tetapi TV sedang offline. Perubahan menunggu TV kembali online.':'Worker aktif. Menunggu TV menyinkronkan data pertama.';
         const applied=renderCloudState(data);
-        if((applied || !onlineBase) && data.config) { fillCloud(data); renderCloudState(data); }
+        if(data.config) { fillCloud(data,{merge:!!onlineBase&&!applied}); renderCloudState(data); }
       } catch (err) {
-        if(session===cloudSession) {
+        if(session===cloudSession && !cloudBusy) {
           if(err.status===401) accessRejected();
           else {
-            el('cloudTV').textContent='Offline — mencoba kembali';
-            el('cloudMessage').textContent='Internet tidak terjangkau. Gunakan Wi-Fi lokal bila dekat TV.';
-            el('cloudSend').disabled=true;
+            setCloudStatus('lost');
+            el('cloudMessage').textContent='Internet/server sementara tidak terjangkau. Pairing tetap tersimpan; Remote mencoba kembali otomatis.';
+            el('cloudSend').disabled=true; el('cloudReload').disabled=true;
           }
         }
       } finally { cloudPollBusy=false; scheduleCloudPoll(); }
@@ -1278,6 +1458,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     async function loadCloud() {
       if(cloudBusy || pairingCloud) return;
       cloudBusy=true; el('cloudConnect').disabled=true; el('cloudSend').disabled=true;
+      setCloudStatus('checking');
       clearTimeout(cloudTimer);
       try {
         const session=cloudCredentials();
@@ -1286,29 +1467,37 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         const data=await cloudRequest(session,'/remote/state');
         const saved=rememberCloud(session);
         if(!data.config) { el('cloudMessage').textContent='Worker aktif. Menunggu TV menyinkronkan data pertama.'; }
-        else { fillCloud(data); el('cloudMessage').textContent=saved?'Worker terhubung. Data terbaru dari TV berhasil dimuat.':'Tersambung; akses gagal disimpan.'; }
+        else { fillCloud(data); el('cloudMessage').textContent=saved?(data.online?'Worker terhubung. Data terbaru dari TV berhasil dimuat.':'Worker terhubung. Menampilkan data terakhir; TV sedang offline.'):'Tersambung; akses gagal disimpan.'; }
         cloudBusy=false; renderCloudState(data); scheduleCloudPoll();
       } catch (err) {
-        onlineBase=null; el('cloudEditor').hidden=true; el('cloudTV').textContent='Gagal terhubung';
+        onlineBase=null; el('cloudEditor').hidden=true; setCloudStatus('failed');
         el('cloudMessage').textContent=err.message;
         if(err.status===401 && cloudSession && remembered && cloudSession.secret===remembered.secret) accessRejected();
-        else { cloudSession=remembered; if(cloudSession) scheduleCloudPoll(); }
+        else { cloudSession=remembered; if(cloudSession) { setCloudStatus('lost'); scheduleCloudPoll(); el('cloudMessage').textContent='Koneksi belum berhasil. Pairing lama tetap tersimpan; mencoba kembali otomatis.'; } }
       } finally { cloudBusy=false; el('cloudConnect').disabled=false; }
     }
-    async function sendCloud() {
+    async function sendCloud({reload=false}={}) {
       if(cloudBusy || pairingCloud || !onlineBase || !cloudSession) return;
-      cloudBusy=true; el('cloudSend').disabled=true; el('cloudConnect').disabled=true;
+      cloudBusy=true; el('cloudSend').disabled=true; el('cloudConnect').disabled=true; el('cloudReload').disabled=true;
       try {
         const patch={},base={};
-        for(const key of cloudFields) {
+        if(reload) {
+          if(!Object.hasOwn(onlineBase,'refreshNonce')) throw new Error('TV belum mendukung refresh online.');
+          if(cloudFields.some(key=>Object.hasOwn(onlineBase,key)&&!cloudControls(key).every(input=>input.disabled)&&!sameCloudValue(cloudControlValue(key),onlineBase[key]))) throw new Error('Simpan perubahan yang sedang diedit terlebih dahulu.');
+          patch.refreshNonce=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+          base.refreshNonce=onlineBase.refreshNonce;
+        }
+        for(const key of (reload?[]:cloudFields)) {
+          if(!Object.hasOwn(onlineBase,key) || cloudControls(key).every(input=>input.disabled)) continue;
           if(key==='frameStyle' && (!supportedFrame(onlineBase[key]) || !supportedFrame(el('c_'+key).value))) continue;
-          const value=el('c_'+key).value;
-          if(value!==onlineBase[key]) { patch[key]=value; base[key]=onlineBase[key]; }
+          const value=cloudControlValue(key);
+          if(!sameCloudValue(value,onlineBase[key])) { patch[key]=value; base[key]=onlineBase[key]; }
         }
         if(!Object.keys(patch).length) { el('cloudDelivery').textContent='Tidak ada perubahan.'; el('cloudSend').disabled=false; return; }
         const res=await cloudRequest(cloudSession,'/remote/update',{patch,base});
         cloudPendingId=res.id;
-        cloudFields.forEach(key => el('c_'+key).disabled=true);
+        cloudFields.forEach(key=>cloudControls(key).forEach(input=>input.disabled=true));
+        el('cloudReload').disabled=true;
         el('cloudDelivery').textContent='Terkirim ke antrean Cloudflare. Belum dikonfirmasi TV.';
       } catch(err) {
         el('cloudDelivery').textContent='Belum terkonfirmasi: '+err.message+' — cek status melalui Muat ulang.';
@@ -1316,15 +1505,32 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         cloudBusy=false; el('cloudConnect').disabled=false; scheduleCloudPoll();
       }
     }
-    window.onLocalSubnet = (prefix) => {
-      window.localSubnet=prefix;
-      if(!cloudSession && !pairingCloud) {
+    // Native onResume runs even when Android resumes an existing WebView from background.
+    // Keep the saved key on every temporary network failure and retry with the SAME key.
+    function reconnectSaved() {
+      if(pairingCloud) return;
+      if(!el('onlinePanel').hidden) {
+        if(cloudSession) pollCloud();
+      } else if(window.localSubnet && !localPairBusy && !localScanBusy) {
         if(getBaseUrl() && /^\d{4,8}$/.test(pinInp.value.trim())) checkLocal();
         else if(!getBaseUrl()) scanLocalNetwork({automatic:true});
       }
+    }
+    window.onRemoteResume = prefix => {
+      if(window.localSubnet !== prefix) localLoaded=false;
+      window.localSubnet=prefix;
+      if(!prefix && !el('localPanel').hidden) {
+        setConnectedBadge(false,'Wi-Fi lokal: tidak terhubung');
+        el('pairStatus').textContent='Wi-Fi tidak tersedia. Pairing tersimpan; gunakan Online atau hubungkan kembali Wi-Fi masjid.';
+      }
+      reconnectSaved();
     };
-    window.addEventListener('online',()=>{ if(cloudSession && !el('onlinePanel').hidden) pollCloud(); });
-    if(cloudSession) setMode('online');
+    window.onLocalSubnet = window.onRemoteResume;
+    window.addEventListener('online',reconnectSaved);
+    window.addEventListener('pageshow',reconnectSaved);
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) reconnectSaved(); });
+
+    if(cloudSession) { setCloudStatus('checking'); setMode('online'); }
     else if(!nativeCloud && location.protocol==='http:' && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname) && pinInp.value) pairDevice({allowCloud:false});
   </script>
 </body>

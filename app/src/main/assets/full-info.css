@@ -8,6 +8,7 @@
 .kajian-table th:nth-child(1),.kajian-table th:nth-child(2) {width:20%}
 .kajian-table th:nth-child(3) {width:26%}
 .kajian-page {font-size:.7em;margin-top:.45em;text-align:right;opacity:.8}
+#screen[data-frame][data-stage="media"][data-info-fullscreen="true"] {border:0;}
 #screen[data-frame][data-stage="media"][data-info-fullscreen="true"] > .stage-area {
   position:absolute;inset:0;grid-area:auto;z-index:30;width:auto;height:auto;max-width:none;max-height:none;
   margin:0;padding:0;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:#102e35;

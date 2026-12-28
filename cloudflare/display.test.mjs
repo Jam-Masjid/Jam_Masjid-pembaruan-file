@@ -140,3 +140,47 @@ test('Serambi auto cycle includes donation and advice then all legacy slides',as
   await f.update({frameStyle:'classic',donasiRekening:'',nasihatIsi:''});
   assert.equal(f.slide(),slides[0]);
 });
+
+test('opt-in fullscreen automatic cycle shows clock even without photos, every information slide, and returns to the chosen frame',async()=>{
+  const f=fixture({frameStyle:'classic',infoLayout:'fullscreen',kajianAgenda:'Ahad | Pagi | Ustadz Uji | Fikih\nRabu | Malam | <script>Uji</script> | Akhlak',donasiRekening:'Rekening resmi',nasihatIsi:'Nasihat uji'});
+  await settle();
+  assert.deepEqual(f.stage(),['clockStage']);
+  assert.equal(f.get('screen').dataset.infoFullscreen,'false');
+  await f.advance(15000);
+  const expected=[slides[0],'DONASI MASJID','PESAN UNTUK JAMAAH',slides[1],slides[2],'JADWAL KAJIAN MASJID',...slides.slice(3)];
+  for(const label of expected){
+    assert.equal(f.slide(),label);
+    assert.equal(f.get('screen').dataset.infoFullscreen,'true');
+    assert.equal(f.get('fullInfoHeader').hidden,false);
+    assert.equal(f.get('fullInfoFooter').hidden,false);
+    if(label==='JADWAL KAJIAN MASJID'){
+      assert.match(f.content(),/Ahad/);assert.match(f.content(),/&lt;script&gt;Uji&lt;\/script&gt;/);
+    }
+    await f.advance(5000);
+  }
+  assert.deepEqual(f.stage(),['clockStage']);
+  assert.equal(f.get('screen').dataset.frame,'classic');
+  assert.equal(f.get('screen').dataset.infoFullscreen,'false');
+  assert.equal(f.get('fullInfoFooter').hidden,true);
+  await f.update({displayMode:'info'});
+  assert.equal(f.get('screen').dataset.infoFullscreen,'true');
+  await f.advance(5000);
+  const slide=f.slide();
+  await f.update({infoLayout:'panel'});
+  assert.equal(f.slide(),slide);
+  assert.equal(f.get('screen').dataset.infoFullscreen,'false');
+  await f.update({infoLayout:'fullscreen',displayMode:'youtube',youtube:'https://youtu.be/abcdefghijk'});
+  assert.deepEqual(f.stage(),['youtubeStage']);
+  assert.equal(f.get('screen').dataset.infoFullscreen,'false');
+});
+
+test('multiple kajian pages filter past explicit dates and preserve ongoing weekly rows',async()=>{
+  const f=fixture({displayMode:'info',kajianAgenda:'2000-01-01 | 07:00 | Lama | Kedaluwarsa\n'+
+    ['Ahad','Senin','Selasa','Rabu','Kamis'].map(day=>day+' | 07.00 | Ustadz Uji | Tema '+day).join('\n')});
+  await settle();
+  await f.advance(15000);
+  assert.equal(f.slide(),'JADWAL KAJIAN MASJID');assert.match(f.content(),/Jadwal 1 \/ 2/);
+  assert.match(f.content(),/Rabu/);assert.doesNotMatch(f.content(),/Kedaluwarsa|Kamis/);
+  await f.advance(5000);
+  assert.equal(f.slide(),'JADWAL KAJIAN MASJID');assert.match(f.content(),/Kamis/);assert.match(f.content(),/Jadwal 2 \/ 2/);
+});

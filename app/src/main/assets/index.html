@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="frame-enhancements.css">
   <link rel="stylesheet" href="serambi.css">
+  <link rel="stylesheet" href="full-info.css">
 </head>
 <body>
   <main id="screen">
@@ -51,6 +52,10 @@
         <div class="clock-caption" id="digitalCaption">Waktu setempat</div>
       </div>
       <div class="info-stage" id="infoStage" hidden>
+        <header class="full-info-header" id="fullInfoHeader" hidden>
+          <button type="button" id="fullInfoAdminBtn" class="full-info-mosque" title="Buka pengaturan masjid"><span id="fullInfoMosque"></span><small id="fullInfoLocation"></small></button>
+          <span id="fullInfoDate" class="full-info-date"></span>
+        </header>
         <div class="info-card">
           <div class="info-card-header">
             <span class="info-badge" id="slideBadge">INFORMASI MASJID</span>
@@ -58,6 +63,10 @@
           </div>
           <div class="info-card-body" id="slideContent"></div>
         </div>
+        <footer class="full-info-footer" id="fullInfoFooter" hidden>
+          <div class="full-info-timebar"><strong id="fullInfoClock">00:00:00</strong><div id="fullInfoPrayer">—</div><div id="fullInfoRemaining">—</div></div>
+          <div class="full-info-ticker" id="fullInfoTicker"><div id="fullInfoRunning"></div></div>
+        </footer>
       </div>
 
       <div class="youtube-stage" id="youtubeStage" hidden>
@@ -216,6 +225,10 @@
               <option value="video">Video lokal dari HP (berulang)</option>
               <option value="auto">Otomatis Bergantian (Foto → Semua slide info → YouTube)</option>
             </select>
+          </label>
+          <label>Ukuran slide informasi
+            <select id="infoLayout"><option value="panel">Panel biasa + jadwal salat</option><option value="fullscreen">Layar penuh + jam kecil</option></select>
+            <small>Pilih Otomatis Bergantian agar layar penuh kembali ke jam dan jadwal salat. Iqomah tetap diprioritaskan.</small>
           </label>
           <label>Durasi Pergantian Slide Informasi (detik)
             <input id="infoSlideDuration" type="number" min="5" value="12">
@@ -417,6 +430,12 @@
             <button type="button" id="removeFotoBtn" class="btn-danger-sm">Hapus Foto</button>
           </div>
         </div>
+
+        <h2>Jadwal Kajian Rutin / Kegiatan</h2>
+        <label>Daftar jadwal (opsional)
+          <textarea id="kajianAgenda" rows="5" maxlength="2400" placeholder="Ahad | Ba'da Subuh | Ustadz ... | Kajian akhlak&#10;Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
+        </label>
+        <p>Satu baris per jadwal: hari/tanggal | jam | penceramah | tema. Tanggal YYYY-MM-DD yang telah lewat disembunyikan. Kosongkan untuk menonaktifkan slide daftar kajian.</p>
 
         <h2>Pengumuman Barang Ketinggalan</h2>
         <label>Daftar Barang (satu barang per baris)

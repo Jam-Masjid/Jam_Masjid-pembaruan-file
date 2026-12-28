@@ -23,6 +23,7 @@ function fixture(saved=null,{reject=false,frameStyle,online=true,networkError=fa
   },addEventListener(name,fn){listeners[name]=fn;}};
   const fetchMock=async(url,options={})=>{
     calls.push({url,options});
+    if(url.endsWith('/api/config')&&options.method==='POST') return new Response(JSON.stringify({ok:true}));
     if(url.endsWith('/api/pair')) return new Response(JSON.stringify({paired:true,mosque:'Masjid Uji',cloudPairPending:true}));
     if(url.endsWith('/remote/state')) { if(simulatedNetworkError)throw new Error('Network unavailable');const data=state();data.online=simulatedOnline; if(frameStyle!==undefined)data.config.frameStyle=frameStyle; Object.assign(data.config,config); return new Response(JSON.stringify(reject?{ok:false,error:'Token tidak valid'}:data),{status:reject?401:200}); }
     if(url.endsWith('/remote/update')) return new Response(JSON.stringify({ok:true,id:'update-1'}),{status:202});
@@ -175,4 +176,37 @@ test('Serambi settings are version-gated and only changed text and selected fram
   const {patch,base}=JSON.parse(f.calls.findLast(c=>c.url.endsWith('/remote/update')).options.body);
   assert.deepEqual(patch,{frameStyle:'serambi',donasiRekening:'Rekening resmi'});
   assert.deepEqual(base,{frameStyle:'modern',donasiRekening:''});
+});
+
+test('fullscreen and kajian controls are gated by TV capability; online sends only changed fields',async()=>{
+  const old=fixture({base:BASE,secret:SECRET},{frameStyle:'classic',config:{...fullConfig,signageVersion:1}});await settle();
+  assert.equal(old.get('c_fullInfoControls').hidden,true);
+  assert.equal(old.get('c_infoLayout').disabled,true);
+  const config={...fullConfig,signageVersion:1,fullscreenVersion:1,infoLayout:'panel',kajianAgenda:''};
+  const f=fixture({base:BASE,secret:SECRET},{frameStyle:'classic',config});await settle();
+  assert.equal(f.get('c_fullInfoControls').hidden,false);
+  assert.equal(f.get('c_infoLayout').value,'panel');
+  f.get('c_infoLayout').value='fullscreen';
+  f.get('c_kajianAgenda').value='Ahad | Subuh | Ustadz | Kajian';
+  await vm.runInContext('sendCloud()',f.ctx);
+  const {patch,base}=JSON.parse(f.calls.findLast(c=>c.url.endsWith('/remote/update')).options.body);
+  assert.deepEqual(patch,{infoLayout:'fullscreen',kajianAgenda:'Ahad | Subuh | Ustadz | Kajian'});
+  assert.deepEqual(base,{infoLayout:'panel',kajianAgenda:''});
+});
+
+test('local fullscreen settings are saved to TV only when its new capability is present',async()=>{
+  const f=fixture();
+  f.get('baseUrl').value='http://192.168.1.50:8081';
+  f.get('pairingPin').value='1234';
+  const setup=(version)=>vm.runInContext('fillConfigForm('+JSON.stringify({frameStyle:'classic',displayMode:'auto',fullscreenVersion:version,infoLayout:'panel',kajianAgenda:''})+')',f.ctx);
+  const send=async()=>{
+    for(const id of ['latitude','longitude','timezone'])f.get(id).value=String(f.get(id).value);
+    f.get('infoLayout').value='fullscreen';f.get('kajianAgenda').value='Ahad | Subuh | Ustadz | Kajian';
+    await vm.runInContext('saveAllConfig()',f.ctx);
+    return JSON.parse(f.calls.findLast(c=>c.url.endsWith('/api/config')).options.body);
+  };
+  setup(0);assert.equal(f.get('fullInfoControls').hidden,true);
+  let data=await send();assert.equal(Object.hasOwn(data,'infoLayout'),false);
+  setup(1);assert.equal(f.get('fullInfoControls').hidden,false);
+  data=await send();assert.equal(data.infoLayout,'fullscreen');assert.equal(data.kajianAgenda,'Ahad | Subuh | Ustadz | Kajian');
 });

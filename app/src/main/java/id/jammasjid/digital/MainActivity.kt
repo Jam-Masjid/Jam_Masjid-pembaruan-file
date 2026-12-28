@@ -289,6 +289,8 @@ class LocalServer(
             put("displayMode", "background")
             put("frameStyle", "classic")
             put("infoSlideDuration", 12)
+            put("infoLayout", "panel")
+            put("kajianAgenda", "")
             put("mosque", "Masjid Nurul Himmah")
             put("location", "Surabaya, Jawa Timur")
             put("scheduleMode", "auto")
@@ -347,10 +349,12 @@ class LocalServer(
         } catch (_: Exception) {
         }
         if (base.optString("frameStyle") !in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic", "serambi")) base.put("frameStyle", "classic")
+        if (base.optString("infoLayout") !in setOf("panel", "fullscreen")) base.put("infoLayout", "panel")
         base.put("serverPhotos", listPhotosJson())
         base.put("serverVideos", videos.list())
         base.put("videoVersion", 1)
         base.put("signageVersion", 1)
+        base.put("fullscreenVersion", 1)
         base.put("pairingPin", getOrCreatePairingPin())
         return base
     }
@@ -364,13 +368,15 @@ class LocalServer(
             if (k == "frameStyle") {
                 require(incoming.opt(k) is String && incoming.optString(k) in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic", "serambi")) { "Frame tidak valid" }
             }
+            if (k == "infoLayout") require(incoming.opt(k) in setOf("panel", "fullscreen")) { "Ukuran slide tidak valid" }
+            if (k == "kajianAgenda") require(incoming.opt(k) is String && incoming.optString(k).length <= 2400) { "Daftar kajian terlalu panjang" }
             if (k in signageTextLimits) require(incoming.opt(k) is String && incoming.optString(k).length <= signageTextLimits.getValue(k)) { "Teks informasi terlalu panjang" }
             if (k == "donasiQr") {
                 val qr = incoming.optString(k)
                 require(incoming.opt(k) is String && (qr.isEmpty() || (qr.length <= 550000 &&
                     qr.matches(Regex("data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}"))))) { "Format QRIS tidak valid" }
             }
-            if (k !in setOf("serverPhotos", "serverVideos", "videoVersion", "signageVersion")) {
+            if (k !in setOf("serverPhotos", "serverVideos", "videoVersion", "signageVersion", "fullscreenVersion")) {
                 current.put(k, incoming.get(k))
             }
         }
@@ -382,6 +388,7 @@ class LocalServer(
         current.remove("serverVideos")
         current.remove("videoVersion")
         current.remove("signageVersion")
+        current.remove("fullscreenVersion")
         val atomicFile = android.util.AtomicFile(configFile)
         val stream = atomicFile.startWrite()
         try {
@@ -395,6 +402,7 @@ class LocalServer(
         current.put("serverVideos", videos.list())
         current.put("videoVersion", 1)
         current.put("signageVersion", 1)
+        current.put("fullscreenVersion", 1)
         current.put("pairingPin", getOrCreatePairingPin())
         return current
     }
@@ -403,13 +411,13 @@ class LocalServer(
     private val signageTextLimits = mapOf("kasPeriode" to 100, "kasRincianMasuk" to 1200, "kasRincianKeluar" to 1200, "donasiRekening" to 1000, "donasiNote" to 500, "nasihatJudul" to 160, "nasihatIsi" to 2000, "nasihatSumber" to 200)
     private val cloudTextLimits = mapOf("mosque" to 200, "location" to 300, "youtube" to 2048,
         "backgroundUrl" to 2048, "kasNote" to 6000, "barangTinggal" to 6000, "barangInfo" to 1000,
-        "kehilanganList" to 6000, "kehilanganInfo" to 1000, "refreshNonce" to 64) + signageTextLimits
+        "kehilanganList" to 6000, "kehilanganInfo" to 1000, "refreshNonce" to 64, "kajianAgenda" to 2400) + signageTextLimits
     private val cloudNumberRanges = mapOf("slideDuration" to (5.0..86400.0), "infoSlideDuration" to (5.0..86400.0),
         "latitude" to (-90.0..90.0), "longitude" to (-180.0..180.0), "hijriOffset" to (-3.0..3.0),
         "kasAwal" to (-1e12..1e12), "kasMasuk" to (-1e12..1e12), "kasKeluar" to (-1e12..1e12))
     private val cloudArrays = setOf("times", "iq", "offsets")
     private fun extendedCloudField(field: String): Boolean = field in cloudTextLimits || field in cloudNumberRanges ||
-        field in cloudArrays || field in setOf("scheduleMode", "fridayMode", "timezone")
+        field in cloudArrays || field in setOf("scheduleMode", "fridayMode", "timezone", "infoLayout")
 
     private fun validCloudValue(field: String, value: Any?): Boolean {
         if (field in cloudTextLimits) {
@@ -430,6 +438,7 @@ class LocalServer(
         }
         if (field == "timezone") return value is Number && value.toDouble() in setOf(7.0, 8.0, 9.0)
         if (field == "scheduleMode") return value in setOf("auto", "manual")
+        if (field == "infoLayout") return value in setOf("panel", "fullscreen")
         if (field == "fridayMode") return value in setOf("auto", "always_jumuah", "always_dzuhur")
         if (field in cloudArrays) {
             if (value !is JSONArray || value.length() != 6) return false
@@ -452,7 +461,7 @@ class LocalServer(
     @Synchronized
     fun cloudSnapshot(fields: Set<String>): JSONObject {
         val config = readConfig()
-        val result = JSONObject().put("mosque", config.optString("mosque")).put("videoVersion", 1).put("signageVersion", 1).put("configVersion", 2)
+        val result = JSONObject().put("mosque", config.optString("mosque")).put("videoVersion", 1).put("signageVersion", 1).put("fullscreenVersion", 1).put("configVersion", 2)
         fields.forEach { field ->
             val value: Any = when {
                 field in cloudNumberRanges || field == "timezone" -> config.optDouble(field)

@@ -253,6 +253,14 @@
         <div class="grid-2"><div><label for="c_pengajianTanggal">Tanggal</label><input id="c_pengajianTanggal" type="date"></div><div><label for="c_pengajianJam">Jam</label><input id="c_pengajianJam" maxlength="30"></div></div>
         <label for="c_pengajianPenceramah">Penceramah</label><input id="c_pengajianPenceramah" maxlength="200">
         <label for="c_pengajianTema">Tema kajian</label><input id="c_pengajianTema" maxlength="500">
+        <div id="c_fullInfoControls" hidden>
+        <label for="c_infoLayout">Ukuran slide informasi</label>
+        <select id="c_infoLayout"><option value="panel">Panel biasa + jadwal salat</option><option value="fullscreen">Layar penuh + jam kecil</option></select>
+        <p>Pilih Otomatis Bergantian agar informasi layar penuh kembali ke jadwal salat.</p>
+        <label for="c_kajianAgenda">Daftar jadwal kajian (opsional)</label>
+        <textarea id="c_kajianAgenda" maxlength="2400" rows="5" placeholder="Ahad | Ba'da Subuh | Ustadz ... | Kajian akhlak&#10;Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
+        <p>Satu baris: hari/tanggal | jam | penceramah | tema. Tanggal YYYY-MM-DD yang lewat disembunyikan.</p>
+        </div>
         <div id="cloudExtended" hidden>
         <h2>Identitas Masjid & Tampilan</h2>
         <div class="grid-2">
@@ -474,6 +482,14 @@
               <option value="always_dzuhur">Selalu "Dzuhur"</option>
             </select>
           </div>
+        </div>
+        <div id="fullInfoControls" hidden>
+        <label for="infoLayout">Ukuran slide informasi</label>
+        <select id="infoLayout"><option value="panel">Panel biasa + jadwal salat</option><option value="fullscreen">Layar penuh + jam kecil</option></select>
+        <p>Pilih Otomatis Bergantian agar informasi layar penuh kembali ke jadwal salat.</p>
+        <label for="kajianAgenda">Daftar jadwal kajian (opsional)</label>
+        <textarea id="kajianAgenda" maxlength="2400" rows="5" placeholder="Ahad | Ba'da Subuh | Ustadz ... | Kajian akhlak&#10;Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
+        <p>Satu baris: hari/tanggal | jam | penceramah | tema. Tanggal YYYY-MM-DD yang lewat disembunyikan.</p>
         </div>
         <label for="youtube">URL Video / Live YouTube</label>
         <input id="youtube" type="text" placeholder="https://www.youtube.com/watch?v=..." />
@@ -851,6 +867,8 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       if (mode?.querySelector) mode.querySelector('option[value="video"]').disabled = !supported;
     }
     const signageFields = ["kasPeriode", "kasRincianMasuk", "kasRincianKeluar", "donasiRekening", "donasiNote", "nasihatJudul", "nasihatIsi", "nasihatSumber"];
+    const fullInfoFields = ['infoLayout','kajianAgenda'];
+    let localFullInfo = false;
     let localSignage = false, pendingDonationQr, currentDonationQr = '', donationReading = false;
   const donationQrValid = v => typeof v === 'string' && v.length <= 550000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
   function readDonationQr(file) {
@@ -902,6 +920,10 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     }
     function fillConfigForm(cfg) {
       localSignage = cfg.signageVersion === 1;
+      localFullInfo = cfg.fullscreenVersion === 1;
+      el('fullInfoControls').hidden = !localFullInfo;
+      el('infoLayout').value = cfg.infoLayout === 'fullscreen' ? 'fullscreen' : 'panel';
+      el('kajianAgenda').value = cfg.kajianAgenda || '';
       el('signageCard').hidden = !localSignage;
       el('signageFields').hidden = !localSignage;
       enableSerambi('', localSignage);
@@ -1109,6 +1131,10 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       // Logo & foto hanya dikirim jika diubah, agar tidak menimpa data yang sudah ada di TV
       if (pendingLogo !== undefined) payload.logo = pendingLogo;
       if (pendingFoto !== undefined) payload.pengajianFoto = pendingFoto;
+      if (localFullInfo) {
+        payload.infoLayout = el('infoLayout').value === 'fullscreen' ? 'fullscreen' : 'panel';
+        payload.kajianAgenda = el('kajianAgenda').value.trim().slice(0,2400);
+      }
       if (localSignage) {
         signageFields.forEach(key => { payload[key] = el(key).value.trim(); });
         if (pendingDonationQr !== undefined) payload.donasiQr = pendingDonationQr;
@@ -1336,7 +1362,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     let pairingCloud=false;
     const legacyCloudFields = ['frameStyle','announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
     const extendedFields=['mosque','location','slideDuration','infoSlideDuration','fridayMode','youtube','backgroundUrl','scheduleMode',
-      'latitude','longitude','timezone','hijriOffset','times','iq','offsets','kasAwal','kasMasuk','kasKeluar','kasNote','barangTinggal','barangInfo','kehilanganList','kehilanganInfo',...signageFields];
+      'latitude','longitude','timezone','hijriOffset','times','iq','offsets','kasAwal','kasMasuk','kasKeluar','kasNote','barangTinggal','barangInfo','kehilanganList','kehilanganInfo',...signageFields,...fullInfoFields];
     const numericCloud=new Set(['slideDuration','infoSlideDuration','latitude','longitude','timezone','hijriOffset','kasAwal','kasMasuk','kasKeluar']);
     const arrayCloud={times:'t',iq:'iq',offsets:'off'};
     const cloudFields=[...legacyCloudFields,...extendedFields];
@@ -1361,6 +1387,8 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       const config=data.config||{};
       const full=config.configVersion===2;
       const signage = full && config.signageVersion===1;
+      const fullscreen = full && config.fullscreenVersion===1;
+      el('c_fullInfoControls').hidden=!fullscreen;
       el('c_signageFields').hidden=!signage;
       enableSerambi('c_', signage);
       el('cloudExtended').hidden=!full;
@@ -1372,6 +1400,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
           (key==='frameStyle'&&!supportedFrame(config.frameStyle))||
           (extendedFields.includes(key)&&(!full||!Object.hasOwn(config,key)))||
           (signageFields.includes(key)&&!signage)||
+          (fullInfoFields.includes(key)&&!fullscreen)||
           (key==='iq'&&i===1);
       }));
       el('c_cityPreset').disabled=busy||!!data.pending||!full;
@@ -1525,7 +1554,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       if(!merge || !onlineBase) onlineBase = {};
       enableVideoFeatures('c_',data.config.videoVersion===1);
       for (const key of cloudFields) {
-        if(extendedFields.includes(key) && (data.config.configVersion!==2 || !Object.hasOwn(data.config,key))) {
+        if((fullInfoFields.includes(key) && data.config.fullscreenVersion!==1) || (extendedFields.includes(key) && (data.config.configVersion!==2 || !Object.hasOwn(data.config,key)))) {
           delete onlineBase[key]; continue;
         }
         const value=data.config[key] ?? '';

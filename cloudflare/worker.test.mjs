@@ -181,3 +181,27 @@ test('Serambi signage is opt-in, text updates queue and QR image never leaves TV
   assert.equal(state.pending,null);
   assert.equal((await call('/remote/update',remote,{base:{nasihatIsi:'Pesan jamaah'},patch:{nasihatIsi:'x'.repeat(2001)}})).status,400);
 });
+
+test('fullscreen controls validate, queue and ACK only on capable TV, retaining previous capabilities',async()=>{
+  const {call,tv,remote}=fixture();
+  const old={configVersion:2,videoVersion:1,signageVersion:1,frameStyle:'serambi',infoLayout:'panel',kajianAgenda:''};
+  await call('/tv/sync',tv,{config:old});
+  let state=await call('/remote/state',remote);
+  assert.equal(Object.hasOwn(state.config,'infoLayout'),false);
+  const patch={infoLayout:'fullscreen',kajianAgenda:'Ahad | Subuh | Ustadz Uji | Tema'};
+  const base={infoLayout:'panel',kajianAgenda:''};
+  assert.equal((await call('/remote/update',remote,{base,patch})).status,409);
+  const config={...old,fullscreenVersion:1};
+  await call('/tv/sync',tv,{config});
+  state=await call('/remote/state',remote);
+  assert.equal(state.config.fullscreenVersion,1);assert.equal(state.config.infoLayout,'panel');
+  assert.equal((await call('/remote/update',remote,{base,patch:{infoLayout:'anything'}})).status,400);
+  assert.equal((await call('/remote/update',remote,{base,patch:{kajianAgenda:'x'.repeat(2401)}})).status,400);
+  const queued=await call('/remote/update',remote,{base,patch});assert.equal(queued.status,202);
+  assert.equal((await call('/tv/sync',tv,{config:old})).pending,null);
+  assert.deepEqual((await call('/tv/sync',tv,{config})).pending.patch,patch);
+  await call('/tv/sync',tv,{config:{...config,...patch},ack:queued.id});
+  state=await call('/remote/state',remote);
+  assert.equal(state.config.infoLayout,'fullscreen');assert.equal(state.config.kajianAgenda,patch.kajianAgenda);
+  assert.equal(state.config.signageVersion,1);assert.equal(state.pending,null);
+});

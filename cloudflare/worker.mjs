@@ -11,10 +11,11 @@ const TEXT_FIELDS = {
 };
 // Version 2 adds only display settings, not LAN credentials or uploaded media.
 const signageFields = new Set(["kasPeriode","kasRincianMasuk","kasRincianKeluar","donasiRekening","donasiNote","nasihatJudul","nasihatIsi","nasihatSumber"]);
-const EXT_TEXT = {mosque:200, location:300, youtube:2048, backgroundUrl:2048, kasNote:6000,
+const fullInfoFields = new Set(['infoLayout','kajianAgenda']);
+const EXT_TEXT = {kajianAgenda:2400, mosque:200, location:300, youtube:2048, backgroundUrl:2048, kasNote:6000,
   barangTinggal:6000, barangInfo:1000, kehilanganList:6000, kehilanganInfo:1000, refreshNonce:64,
   kasPeriode:100, kasRincianMasuk:1200, kasRincianKeluar:1200, donasiRekening:1000, donasiNote:500, nasihatJudul:160, nasihatIsi:2000, nasihatSumber:200};
-const EXT_ENUM = {scheduleMode:['auto','manual'],fridayMode:['auto','always_jumuah','always_dzuhur'],timezone:[7,8,9]};
+const EXT_ENUM = {infoLayout:['panel','fullscreen'],scheduleMode:['auto','manual'],fridayMode:['auto','always_jumuah','always_dzuhur'],timezone:[7,8,9]};
 const EXT_NUM = {slideDuration:[5,86400],infoSlideDuration:[5,86400],latitude:[-90,90],longitude:[-180,180],
   hijriOffset:[-3,3],kasAwal:[-1e12,1e12],kasMasuk:[-1e12,1e12],kasKeluar:[-1e12,1e12]};
 const EXT_ARRAY = ['times','iq','offsets'];
@@ -54,10 +55,11 @@ function selectConfig(value, strict=false) {
     if (key === 'displayMode' && modes.includes(val)) out[key] = val;
     else if (key === 'frameStyle' && frames.includes(val)) out[key] = val;
     else if (Object.hasOwn(TEXT_FIELDS,key) && typeof val === 'string' && val.length <= TEXT_FIELDS[key]) out[key] = val;
-    else if (extended(key) && validExtended(key,val) && (strict || value.configVersion===2)) out[key] = val;
+    else if (extended(key) && validExtended(key,val) && (strict || (value.configVersion===2 && (!fullInfoFields.has(key) || value.fullscreenVersion===1)))) out[key] = val;
     else if (!strict && key === 'configVersion' && val === 2) out.configVersion = 2;
     else if (!strict && key === 'videoVersion' && val === 1) out.videoVersion = 1;
     else if (!strict && key === 'signageVersion' && val === 1) out.signageVersion = 1;
+    else if (!strict && key === 'fullscreenVersion' && val === 1) out.fullscreenVersion = 1;
     else if (!strict && key === 'mosque' && typeof val === 'string') out.mosque = val.slice(0,200);
     else if (strict) throw new Error('Kolom tidak diizinkan atau terlalu panjang: ' + key);
   }
@@ -228,7 +230,7 @@ export class MosqueRelay {
         state.config=config;
         state.lastSeen=Date.now();
         this.save(state);
-        return json({ok:true,pending:state.pending && ((Object.keys(state.pending.patch).some(extended) && config.configVersion!==2) || ((state.pending.patch.frameStyle==="serambi" || Object.keys(state.pending.patch).some(key=>signageFields.has(key))) && config.signageVersion!==1)) ? null : state.pending});
+        return json({ok:true,pending:state.pending && ((Object.keys(state.pending.patch).some(extended) && config.configVersion!==2) || ((state.pending.patch.frameStyle==="serambi" || Object.keys(state.pending.patch).some(key=>signageFields.has(key))) && config.signageVersion!==1) || (Object.keys(state.pending.patch).some(key=>fullInfoFields.has(key)) && config.fullscreenVersion!==1)) ? null : state.pending});
       }
       if(endpoint==='/remote/state') return json({ok:true,config:state.config,lastSeen:state.lastSeen,
         pending:state.pending,applied:state.applied,online:Date.now()-state.lastSeen<45000});
@@ -240,6 +242,7 @@ export class MosqueRelay {
         if(!Object.keys(patch).length) return json({ok:false,error:'Tidak ada perubahan'},400);
         if(Object.hasOwn(patch,'frameStyle') && !frames.includes(state.config.frameStyle)) return json({ok:false,error:'Perbarui aplikasi TV untuk mengganti frame'},409);
         if((patch.frameStyle==='serambi' || Object.keys(patch).some(key=>signageFields.has(key))) && state.config.signageVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk frame Serambi'},409);
+        if(Object.keys(patch).some(key=>fullInfoFields.has(key)) && state.config.fullscreenVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk slide layar penuh'},409);
         if((patch.frameStyle==='classic' || patch.displayMode==='video') && state.config.videoVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk frame biru dan video lokal'},409);
         const base=selectConfig(body.base,true);
         if(Object.keys(patch).some(key=>!sameValue(base[key],state.config[key]))) return json({ok:false,error:'Data TV berubah. Muat ulang sebelum mengirim'},409);

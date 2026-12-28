@@ -6,6 +6,8 @@
 
   const defaults = {
     displayMode: 'background',
+    infoLayout: 'panel',
+    kajianAgenda: '',
     frameStyle: 'classic',
     infoSlideDuration: 12,
     mosque: 'Masjid Nurul Himmah',
@@ -615,6 +617,21 @@
       });
     }
 
+    // Optional multi-event agenda; retain the single pengajian slide and photo.
+    const agenda = String(cfg.kajianAgenda || '').slice(0, 2400).split(/\r?\n/).map(row => {
+      const cols = row.split('|').map(value => value.trim());
+      return [cols[0] || '', cols[1] || '', cols[2] || '', cols.slice(3).join(' | ')];
+    }).filter(row => row.some(Boolean) && !(/^\d{4}-\d{2}-\d{2}$/.test(row[0]) && row[0] < todayStr()));
+    for (let i = 0; i < agenda.length; i += 4) {
+      const rows = agenda.slice(i, i + 4);
+      slides.push({badge: 'JADWAL KAJIAN MASJID', html: `
+        <div class="kajian-table-wrap"><table class="kajian-table">
+          <thead><tr><th>Hari / Tanggal</th><th>Waktu</th><th>Penceramah</th><th>Tema</th></tr></thead>
+          <tbody>${rows.map(row => '<tr>' + row.map(value => '<td>' + esc(value || '—') + '</td>').join('') + '</tr>').join('')}</tbody>
+        </table></div>
+        ${agenda.length > 4 ? '<div class="kajian-page">Jadwal ' + (Math.floor(i/4)+1) + ' / ' + Math.ceil(agenda.length/4) + '</div>' : ''}`});
+    }
+
     // Slide Barang Ketinggalan
     const barangList = String(cfg.barangTinggal || '').split('\n').map((x) => x.trim()).filter(Boolean);
     if (barangList.length) {
@@ -647,14 +664,14 @@
     if (String(cfg.announcement || '').trim()) {
       slides.push({
         badge: 'PENGUMUMAN MASJID',
-        html: `<div style="white-space:pre-wrap">${esc(cfg.announcement)}</div>`
+        html: `<div class="info-prose" style="white-space:pre-wrap">${esc(cfg.announcement)}</div>`
       });
     }
 
     if (String(cfg.report || '').trim()) {
       slides.push({
         badge: 'LAPORAN & AGENDA KEGIATAN',
-        html: `<div style="white-space:pre-wrap">${esc(cfg.report)}</div>`
+        html: `<div class="info-prose" style="white-space:pre-wrap">${esc(cfg.report)}</div>`
       });
     }
 
@@ -666,7 +683,7 @@
     if (!slides.length) return;
     infoSlide = infoSlide % slides.length;
     const current = slides[infoSlide];
-    const signature = JSON.stringify([current.badge, current.html, infoSlide, slides.length]);
+    const signature = JSON.stringify([current.badge, current.html, infoSlide, slides.length, cfg.infoLayout]);
     // Configuration polls must not interrupt an existing slide or restart its animation.
     if (signature === displayedInfo) return;
     displayedInfo = signature;
@@ -674,6 +691,7 @@
     if (el('slideContent')) {
       const content = el('slideContent');
       content.innerHTML = current.html;
+      if (cfg.infoLayout === 'fullscreen') content.firstElementChild?.animate?.([{opacity:0.5},{opacity:1}], {duration:220,easing:'ease-out'});
       content.scrollTop = 0;
       clearInterval(infoScrollTimer);
       // TV users cannot scroll a long notice by hand. Let the content move gradually
@@ -754,6 +772,14 @@
     return address ? youtubeEmbed(address) : '';
   }
 
+  const fullInfoEnabled = () => cfg.infoLayout === 'fullscreen';
+  function updateInfoLayout() {
+    const full = activeStage === 'info' && fullInfoEnabled();
+    el('screen').dataset.infoFullscreen = String(full);
+    el('fullInfoHeader').hidden = !full;
+    el('fullInfoFooter').hidden = !full;
+  }
+
   function applyStageMode(mode, onInfoComplete) {
     stopInfoSlider();
     activeStage = mode;
@@ -773,6 +799,7 @@
     ytStage.hidden = !embedUrl;
     el('clockStage').hidden = videoActive || mode === 'info' || !!embedUrl;
     el('screen').dataset.stage = el('clockStage').hidden ? 'media' : 'clock';
+    updateInfoLayout();
     if (embedUrl) {
       if (ytFrame.getAttribute('src') !== embedUrl) ytFrame.src = embedUrl;
     } else if (ytFrame.hasAttribute('src')) ytFrame.removeAttribute('src');
@@ -785,7 +812,7 @@
     const hasPhotos = (Array.isArray(cfg.serverPhotos) && cfg.serverPhotos.some(p => p?.url)) ||
       (Array.isArray(cfg.photoIds) && cfg.photoIds.length > 0) ||
       (String(cfg.backgroundUrl || '').trim() && !isYoutubeLink(cfg.backgroundUrl));
-    if (hasPhotos) modes.push('background');
+    if (hasPhotos || fullInfoEnabled()) modes.push('background');
     modes.push('info');
     if (configuredYoutube()) modes.push('youtube');
     return modes;
@@ -903,6 +930,7 @@
     el('digitalHours').textContent = two(now.getHours()) + ':' + two(now.getMinutes());
     el('digitalSeconds').textContent = two(now.getSeconds());
     el('serambiClock').textContent = two(now.getHours()) + ':' + two(now.getMinutes()) + ':' + two(now.getSeconds());
+    el('fullInfoClock').textContent = el('serambiClock').textContent;
     const sec = now.getSeconds();
     const min = now.getMinutes();
     const hr = now.getHours() % 12;
@@ -919,6 +947,7 @@
     const hijri = getHijriDate(now, cfg.hijriOffset);
     if (el('dateBar')) {
       el('dateBar').textContent = hijri ? `${masehi} / ${hijri}` : masehi;
+      el('fullInfoDate').textContent = el('dateBar').textContent;
     }
 
     const times = effectiveTimes(now);
@@ -955,6 +984,8 @@
       const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
       const ss = String(totalSec % 60).padStart(2, '0');
       if (el('count')) el('count').textContent = `-${hh}:${mm}:${ss}`;
+      el('fullInfoPrayer').textContent = labels[target] + ' · ' + times[target];
+      el('fullInfoRemaining').textContent = `-${hh}:${mm}:${ss}`;
 
       document.querySelectorAll('.prayer-card').forEach((card, idx) => {
         const nameEl = card.querySelector('.name');
@@ -966,7 +997,7 @@
     }
 
     const prePrayer = el('serambiCountdown');
-    const showPrePrayer = cfg.frameStyle === 'serambi' && target >= 0 && target !== 1 && delta > 0 && delta <= 10;
+    const showPrePrayer = (cfg.frameStyle === 'serambi' || (fullInfoEnabled() && ['info','auto'].includes(cfg.displayMode))) && target >= 0 && target !== 1 && delta > 0 && delta <= 10;
     prePrayer.hidden = !showPrePrayer;
     if (showPrePrayer) {
       const remain = Math.round(delta * 60);
@@ -996,12 +1027,17 @@
     if (el('mosque')) el('mosque').textContent = cfg.mosque;
     if (el('locationText')) el('locationText').textContent = cfg.location;
     if (el('tickerText') && el('tickerText').textContent !== cfg.message) el('tickerText').textContent = cfg.message;
+    el('fullInfoMosque').textContent = cfg.mosque;
+    el('fullInfoLocation').textContent = cfg.location;
+    if (el('fullInfoRunning').textContent !== cfg.message) el('fullInfoRunning').textContent = cfg.message || '';
+    el('fullInfoTicker').hidden = !String(cfg.message || '').trim();
     const logoBox = document.querySelector('.mosque-logo');
     if (logoBox) {
       logoBox.innerHTML = cfg.logo ? `<img src="${esc(cfg.logo)}" alt="Logo">` : defaultLogoHtml;
     }
     renderTimes();
     setupDisplayMode();
+    updateInfoLayout();
   }
 
   function refreshAdminTimePreview() {
@@ -1040,6 +1076,8 @@
     if (refreshNet) refreshNetworkPairingInfo();
 
     el('displayMode').value = cfg.displayMode || 'background';
+    el('infoLayout').value = fullInfoEnabled() ? 'fullscreen' : 'panel';
+    el('kajianAgenda').value = cfg.kajianAgenda || '';
     el('videoHelp').textContent = (cfg.serverVideos?.length || 0) + ' video tersimpan. Upload melalui Remote HP di jaringan Wi-Fi yang sama. Video diputar tanpa suara.';
     const frameInput = document.querySelector('input[name="frameStyle"][value="' + safeFrame(cfg.frameStyle) + '"]');
     if (frameInput) frameInput.checked = true;
@@ -1139,6 +1177,7 @@
     if (isAdminUrl) openAdminPanel();
 
     el('openAdminBtn')?.addEventListener('click', () => openAdminPanel(true));
+    el('fullInfoAdminBtn')?.addEventListener('click', () => openAdminPanel(true));
     el('backToScreenBtn')?.addEventListener('click', closeAdminPanel);
 
     el('updatePinBtn')?.addEventListener('click', async () => {
@@ -1293,6 +1332,8 @@
       cfg = {
         ...cfg,
         displayMode: el('displayMode').value,
+        infoLayout: el('infoLayout').value === 'fullscreen' ? 'fullscreen' : 'panel',
+        kajianAgenda: el('kajianAgenda').value.trim().slice(0, 2400),
         frameStyle: safeFrame(document.querySelector('input[name="frameStyle"]:checked')?.value),
         infoSlideDuration: Math.max(5, Number(el('infoSlideDuration').value) || 12),
         mosque: el('mosqueInput').value.trim() || defaults.mosque,

@@ -72,6 +72,55 @@ const initial={
      }
    }
  }
+ // New optional layout: the information stage actually covers the TV, and the
+ // original frame remains available on return. Check real layout at four TV sizes.
+ const fullFrames=[...frames,'serambi'];
+ const checkFullscreen=async(w,h,label)=>{
+   assert.equal(await page.locator('#screen').getAttribute('data-info-fullscreen'),'true');
+   assert.equal(await page.locator('#slideBadge').textContent(),label);
+   const m=await page.evaluate(()=>{
+     const box=id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height};};
+     const stage=box('stageArea'),info=box('infoStage'),header=box('fullInfoHeader'),footer=box('fullInfoFooter'),body=box('slideContent');
+     const hit=document.elementFromPoint(innerWidth/2,innerHeight/2);
+     return {stage,info,header,footer,body,topmost:!!hit?.closest('#infoStage'),clock:document.getElementById('fullInfoClock').textContent,prayer:document.getElementById('fullInfoPrayer').textContent};
+   });
+   assert.ok(m.topmost&&m.info.w>=w-8&&m.info.h>=h-8,JSON.stringify({w,h,label,m}));
+   assert.ok(m.body.h>10&&m.header.h>0&&m.footer.h>0&&m.header.bottom<=m.body.y+1&&m.body.bottom<=m.footer.y+1,JSON.stringify({w,h,label,m}));
+   assert.ok(m.footer.bottom<=h+1&&m.footer.right<=w+1&&m.body.right<=w+1,JSON.stringify({w,h,label,m}));
+   assert.match(m.clock,/^\d\d:\d\d:\d\d$/);
+   assert.ok(m.prayer&&m.prayer!=='—');
+ };
+ for (const [w,h] of [[1280,720],[1920,1080],[854,480],[640,360]]) {
+   await page.setViewportSize({width:w,height:h});
+   for (const frameStyle of fullFrames) {
+     await update({frameStyle,displayMode:'background',infoLayout:'fullscreen',kajianAgenda:'Ahad | Subuh | Ustadz Ahmad | Akhlak',donasiRekening:'Rekening uji',nasihatIsi:'Nasihat uji',youtube:''});
+     await update({displayMode:'info'});
+     const fullSlides=[frameStyle==='serambi'?'LAPORAN KEUANGAN MASJID':slides[0],'DONASI MASJID','PESAN UNTUK JAMAAH',slides[1],slides[2],'JADWAL KAJIAN MASJID',...slides.slice(3)];
+     for(const label of fullSlides) {
+       await checkFullscreen(w,h,label);
+       if(w===1280&&frameStyle==='serambi'&&['LAPORAN KEUANGAN MASJID','DONASI MASJID','JADWAL KAJIAN MASJID','PENGUMUMAN MASJID'].includes(label)) {
+         await page.screenshot({path:path.join(output,'full-'+fullSlides.indexOf(label)+'.png')});
+       }
+       await page.clock.runFor(5000);
+     }
+     await update({displayMode:'background'});
+     assert.equal(await page.locator('#screen').getAttribute('data-info-fullscreen'),'false');
+     assert.equal(await page.locator('#screen').getAttribute('data-frame'),frameStyle);
+   }
+ }
+ // Countdown is always on top of fullscreen information. Use a time exactly
+ // five minutes ahead in TV-local time, then trigger iqomah on the current minute.
+ await page.setViewportSize({width:1280,height:720});
+ const time=await page.evaluate(()=>{const d=new Date(),fmt=d=>[d.getHours(),d.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');return {current:fmt(d),next:fmt(new Date(d.getTime()+5*60000)),later:fmt(new Date(d.getTime()+60*60000))};});
+ await update({frameStyle:'classic',infoLayout:'fullscreen',displayMode:'info',times:[time.next,time.later,time.later,time.later,time.later,time.later]});
+ await page.clock.runFor(1000);
+ assert.ok(await page.locator('#serambiCountdown').isVisible());
+ assert.ok(await page.evaluate(()=>!!document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('#serambiCountdown')));
+ await update({times:[time.current,time.later,time.later,time.later,time.later,time.later],iq:['5','0','0','0','0','0']});
+ await page.clock.runFor(1000);
+ assert.ok(await page.locator('#iqomahOverlay').isVisible());
+ assert.ok(await page.evaluate(()=>!!document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('#iqomahOverlay')));
+ await update({infoLayout:'panel',kajianAgenda:'',donasiRekening:'',nasihatIsi:'',times:initial.times,iq:initial.iq});
  await update({displayMode:'youtube',youtube:'https://youtu.be/abcdefghijk'});
  assert.ok(await page.locator('#youtubeStage').isVisible());
  assert.ok(!(await page.locator('#infoStage').isVisible()));
@@ -79,6 +128,6 @@ const initial={
  assert.ok(await page.locator('#infoStage').isVisible());
  assert.ok(!(await page.locator('#youtubeStage').isVisible()));
  assert.deepEqual(errors,[]);
- console.log('Verified 7 frames × 4 TV resolutions × 7 information slides; live config polling, direct mode switching, and no page errors.');
+ console.log('Verified 7 legacy frames and 8 fullscreen frames × 4 TV resolutions; all slides, clock return, live config, countdown and iqomah priority.');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

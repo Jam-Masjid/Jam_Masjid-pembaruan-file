@@ -27,7 +27,7 @@ const topics={tampilan:'infoLayout',salat:'t0',pengumuman:'announcement',kajian:
   return r.fulfill({json:{ok:true,photos:[],videos:[]},headers});
  });
  await page.goto('http://192.168.1.50:8081/remote');
- await page.waitForFunction(()=>document.body.dataset.ready==='true');
+ await page.locator('body[data-ready="true"]').waitFor({state:'attached'});
  async function openTopic(topic){if(await page.locator('#editorTop').isVisible())await page.locator('[data-open-topic="home"]').click();await page.locator('#remoteMenu [data-open-topic="'+topic+'"]').click();}
  assert.ok(await page.locator('#remoteHome').isVisible());assert.equal(await page.locator('#dashMosque').textContent(),cfg.mosque);
  fs.mkdirSync('remote-test-screenshots',{recursive:true});
@@ -44,17 +44,17 @@ const topics={tampilan:'infoLayout',salat:'t0',pengumuman:'announcement',kajian:
   }
  }
  await page.setViewportSize({width:390,height:844});
- await openTopic('pengumuman');await page.locator('#c_announcement').fill('Pengumuman baru');await openTopic('kas');await page.locator('#c_kasMasuk').fill('5000');await page.locator('#cloudSend').click();await page.waitForFunction(()=>document.getElementById('cloudDelivery').textContent.includes('antrean'));
+ await openTopic('pengumuman');await page.locator('#c_announcement').fill('Pengumuman baru');await openTopic('kas');await page.locator('#c_kasMasuk').fill('5000');await page.locator('#cloudSend').click();await page.locator('#cloudDelivery').filter({hasText:'antrean'}).waitFor();
  assert.deepEqual(updates[0],{patch:{announcement:'Pengumuman baru',kasMasuk:5000},base:{announcement:cfg.announcement,kasMasuk:1000}});
  await openTopic('media');await page.locator('[data-go-local="media"]').click();await page.evaluate(()=>window.onRemoteResume('192.168.1'));
- await page.waitForFunction(()=>document.body.dataset.ready==='true');
+ await page.locator('body[data-ready="true"]').waitFor({state:'attached'});
  for(const [topic,id] of Object.entries(topics)){
    await openTopic(topic);assert.ok(await page.locator('#'+id).isVisible(),'local menu '+topic);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'local width '+topic);
  }
  await openTopic('media');assert.ok(await page.locator('#photoFiles').isVisible());assert.ok(await page.locator('#videoCard').isVisible());
  await openTopic('donasi');assert.ok(await page.locator('#donasiQrFile').isVisible());
  await openTopic('pengumuman');await page.locator('#announcement').fill('Pengumuman Wi-Fi');await page.locator('.action-dock button[onclick="saveAllConfig()"]').click();
- await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.includes('Berhasil'));
+ await page.locator('#saveStatus').filter({hasText:'Berhasil'}).waitFor();
  assert.equal(localUpdates[0].announcement,'Pengumuman Wi-Fi');assert.equal(localUpdates[0].kajianAgenda,cfg.kajianAgenda);
  assert.deepEqual(errors,[]);
  console.log('Remote dashboard: 12 matched menus × 2 modes; online patch, local save, local-only upload, responsive UI, persistent pairing verified.');

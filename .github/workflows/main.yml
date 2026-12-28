@@ -79,12 +79,23 @@ jobs:
               if [h.lower() for h in hashes] != [expected]:
                   raise SystemExit('APK signing certificate mismatch. Refusing to publish.')
               print('APK signature verified: ' + expected)
+              # Confirm Android will recognize this as the intended upgrade.
+              aapt = signer.with_name('aapt')
+              badging = subprocess.check_output([str(aapt), 'dump', 'badging', apk], text=True)
+              manifest = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'", badging, re.M)
+              build = int(os.environ['GITHUB_RUN_NUMBER'])
+              expected_package = 'id.jammasjid.digital'
+              expected_code = 200 + build
+              expected_name = f'1.2.{build}'
+              if not manifest or manifest.group(1) != expected_package or int(manifest.group(2)) != expected_code or manifest.group(3) != expected_name or expected_code <= 133:
+                  raise SystemExit('APK package/version mismatch or downgrade. Refusing to publish.')
+              print(f'Update APK verified: {expected_package}, versionCode={expected_code}, versionName={expected_name}')
           PYTHON
 
       - name: Siapkan APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/JamMasjid-V2.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/JamMasjid-TV-UPDATE.apk
 
       - name: Upload Token Manager APK
         uses: actions/upload-artifact@v4
@@ -96,5 +107,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: JamMasjid-V2-apk
-          path: dist/JamMasjid-V2.apk
+          path: dist/JamMasjid-TV-UPDATE.apk
 

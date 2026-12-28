@@ -69,3 +69,11 @@ Acuan video dari pemilik: layar jadwal salat, slide informasi, laporan keuangan,
 - [ ] Uji semua frame lama, pengumuman, laporan, pairing tersimpan dan update APK tanpa uninstall.
 
 **Perbaikan lanjutan:** CI pertama mendeteksi bahwa kontrol opsi Serambi perlu pemeriksaan kompatibilitas DOM dan uji daftar frame harus mencakup delapan pilihan. Kontrol diperbaiki tanpa mengubah mekanisme pairing. Uji regresi lama tetap dipertahankan; ditambah uji siklus otomatis Serambi dan pengaturan online. Seluruh 35 pengujian lokal lengkap lulus. Build APK dan pemasangan fisik tetap harus diverifikasi. Cabang Cloudflare `development/modern-online` diselaraskan dengan commit yang sama melalui fast-forward, tanpa mengubah secrets.
+
+
+## 28 Desember 2026 — APK pembaruan tanpa bentrok
+- Pertahankan applicationId dan sertifikat permanen: TV `id.jammasjid.digital`, Remote `id.jammasjid.remote`.
+- Naikkan jalur versi ke TV 1.2.x (versionCode 200 + nomor run GitHub) dan Remote 1.1.x (100 + nomor run). Versi terverifikasi sebelumnya: TV 133 dan Remote 34.
+- Workflow menolak APK bila sertifikat permanen tidak cocok, package ID salah, nomor versi salah atau tidak melampaui build rilis sebelumnya. APK resmi: JamMasjid-TV-UPDATE.apk dan Remote-JamMasjid-UPDATE.apk.
+- Instal menimpa APK permanen lama, jangan uninstall atau hapus penyimpanan; data, pengaturan dan pairing tidak diubah oleh pembaruan ini. APK debug atau APK lama bertanda tangan lain tidak bisa ditimpa tanpa kunci yang sama; bila Android menolak, berhenti dan periksa APK lama terlebih dahulu.
+- Belum diuji pemasangan langsung pada TV/HP pemilik. Tidak mengubah kode layar, fitur, pairing, Cloudflare maupun kunci.

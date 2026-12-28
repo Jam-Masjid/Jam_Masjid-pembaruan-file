@@ -67,3 +67,5 @@ Acuan video dari pemilik: layar jadwal salat, slide informasi, laporan keuangan,
 - [ ] Uji screenshot TV 720p dan 1080p; mode foto, semua slide info, YouTube, video, countdown 10 menit dan iqomah.
 - [ ] Uji unggah, scan, hapus, restart QRIS lokal, pastikan tidak dikirim ke relay.
 - [ ] Uji semua frame lama, pengumuman, laporan, pairing tersimpan dan update APK tanpa uninstall.
+
+**Perbaikan lanjutan:** CI pertama mendeteksi bahwa kontrol opsi Serambi perlu pemeriksaan kompatibilitas DOM dan uji daftar frame harus mencakup delapan pilihan. Kontrol diperbaiki tanpa mengubah mekanisme pairing. Uji regresi lama tetap dipertahankan; ditambah uji siklus otomatis Serambi dan pengaturan online. Seluruh 35 pengujian lokal lengkap lulus. Build APK dan pemasangan fisik tetap harus diverifikasi. Cabang Cloudflare `development/modern-online` diselaraskan dengan commit yang sama melalui fast-forward, tanpa mengubah secrets.

@@ -128,3 +128,15 @@ test('a forced TV update during a previous poll reads the latest settings instea
  assert.equal(f.slide(),slides[5]);
  assert.match(f.content(),/Data baru/);
 });
+
+test('Serambi auto cycle includes donation and advice then all legacy slides',async()=>{
+  const f=fixture({frameStyle:'serambi',donasiRekening:'Rekening uji',nasihatIsi:'Pesan uji'});
+  await settle();
+  assert.equal(f.get('screen').dataset.frame,'serambi');
+  assert.deepEqual(f.stage(),['infoStage']);
+  const expected=['LAPORAN KEUANGAN MASJID','DONASI MASJID','PESAN UNTUK JAMAAH',...slides.slice(1)];
+  for(const label of expected){assert.equal(f.slide(),label);assert(f.content().length>0);await f.advance(5000);}
+  assert.equal(f.slide(),expected[0]);
+  await f.update({frameStyle:'classic',donasiRekening:'',nasihatIsi:''});
+  assert.equal(f.slide(),slides[0]);
+});

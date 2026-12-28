@@ -161,3 +161,18 @@ test('server refreshes untouched inputs while preserving unsaved edits and pairi
   await vm.runInContext('pollCloud()',f.ctx);
   assert.equal(f.get('c_kasAwal').value,'120000');assert.equal(f.get('c_kasMasuk').value,'8000');
 });
+
+test('Serambi settings are version-gated and only changed text and selected frame leave remote',async()=>{
+  const old=fixture({base:BASE,secret:SECRET},{frameStyle:'modern',config:fullConfig});await settle();
+  assert.equal(old.get('c_signageFields').hidden,true);
+  assert.equal(old.get('c_donasiRekening').disabled,true);
+  const config={...fullConfig,signageVersion:1,donasiRekening:'',nasihatIsi:'Pesan awal',kasPeriode:''};
+  const f=fixture({base:BASE,secret:SECRET},{frameStyle:'modern',config});await settle();
+  assert.equal(f.get('c_signageFields').hidden,false);
+  assert.equal(f.get('c_nasihatIsi').value,'Pesan awal');
+  f.get('c_frameStyle').value='serambi';f.get('c_donasiRekening').value='Rekening resmi';
+  await vm.runInContext('sendCloud()',f.ctx);
+  const {patch,base}=JSON.parse(f.calls.findLast(c=>c.url.endsWith('/remote/update')).options.body);
+  assert.deepEqual(patch,{frameStyle:'serambi',donasiRekening:'Rekening resmi'});
+  assert.deepEqual(base,{frameStyle:'modern',donasiRekening:''});
+});

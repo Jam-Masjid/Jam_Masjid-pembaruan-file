@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const asset=name=>readFileSync(new URL('../app/src/main/assets/'+name,import.meta.url),'utf8');
-const html=asset('index.html'), js=asset('app.js'), css=asset('style.css')+asset('frame-enhancements.css'), remote=asset('remote.html');
-const ids=['modern','panorama','left','right','heritage','digital','classic'];
-test('all seven frame choices are available and use the shared TV DOM',()=>{
+const html=asset('index.html'), js=asset('app.js'), css=asset('style.css')+asset('frame-enhancements.css')+asset('serambi.css'), remote=asset('remote.html');
+const ids=['modern','panorama','left','right','heritage','digital','classic','serambi'];
+test('all eight frame choices (seven original plus Serambi) are available and use the shared TV DOM',()=>{
  const choices=[...html.matchAll(/name="frameStyle" value="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(choices,ids);
  for(const id of ids) {

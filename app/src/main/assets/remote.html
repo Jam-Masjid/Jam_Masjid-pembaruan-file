@@ -896,11 +896,15 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       pendingDonationQr = ''; el('donasiQrFile').value = ''; showDonationQr('');
       el('donasiQrStatus').textContent = 'QRIS akan dihapus saat disimpan.';
     });
+    function enableSerambi(prefix, enabled) {
+      const option = el(prefix+'frameStyle')?.querySelector?.('option[value="serambi"]');
+      if (option) option.disabled = !enabled;
+    }
     function fillConfigForm(cfg) {
       localSignage = cfg.signageVersion === 1;
       el('signageCard').hidden = !localSignage;
       el('signageFields').hidden = !localSignage;
-      el('frameStyle').querySelector('option[value="serambi"]').disabled = !localSignage;
+      enableSerambi('', localSignage);
       signageFields.forEach(key => { el(key).value = cfg[key] || ''; });
       currentDonationQr = cfg.donasiQr || '';
       pendingDonationQr = undefined; showDonationQr(currentDonationQr);
@@ -1358,7 +1362,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       const full=config.configVersion===2;
       const signage = full && config.signageVersion===1;
       el('c_signageFields').hidden=!signage;
-      el('c_frameStyle').querySelector('option[value="serambi"]').disabled=!signage;
+      enableSerambi('c_', signage);
       el('cloudExtended').hidden=!full;
       el('cloudCapability').hidden=full;
       el('cloudReload').hidden=!full||!Object.hasOwn(config,'refreshNonce');

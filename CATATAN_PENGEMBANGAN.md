@@ -89,3 +89,9 @@ Acuan video dari pemilik: layar jadwal salat, slide informasi, laporan keuangan,
 - 40 uji Node (termasuk 35 sebelumnya) lulus: perputaran mode/slide, agenda multi-halaman, filter tanggal dan teks aman, perubahan via remote lokal/online serta alur antrean/ACK pada TV lama dan baru. Pengujian browser CI 4 resolusi, build APK, deploy Worker terbaru dan pemasangan pada perangkat fisik masih harus diverifikasi.
 
 - Uji visual pertama mendeteksi bingkai klasik menyisakan tepi pada 1080p. Aturan CSS layar penuh kini meniadakan border hanya saat slide informasi layar penuh aktif; bingkai lama tetap utuh pada mode normal. Pengujian ulang CI diperlukan.
+
+## 28 Desember 2026 — Remote modern: menu yang sama lokal dan online
+- Dashboard responsif dengan pratinjau konfigurasi (bukan siaran langsung), indikator koneksi asli, pilihan Wi-Fi/Online, dan 12 menu: tampilan, salat, pengumuman, kajian, kas, donasi, Jumat, agenda, nasihat, media, barang, identitas.
+- Form dipecah sesuai fungsi TV; ID, pilihan, tipe dan payload kontrol lama serta protokol LAN/Cloudflare dipertahankan. Satu tombol Simpan dan Refresh pada halaman pengeditan. Pengaturan tidak tampil sebelum data TV dimuat.
+- Foto, logo, foto penceramah, QRIS dan video lokal tetap dikirim lewat Wi-Fi; pengaturan teks, jadwal, tampilan serta URL media online tetap dapat diakses jarak jauh. Akses pairing dan tanda tangan APK tidak diubah.
+- 40 uji regresi Node lulus, seluruh kontrol asli dan skrip koneksi tetap sama. CI browser baru memeriksa 12 menu di dua moda, 320/390/768 px, pengiriman online, upload lokal dan simpan Wi-Fi; hasil CI dan pemasangan fisik perlu diverifikasi.

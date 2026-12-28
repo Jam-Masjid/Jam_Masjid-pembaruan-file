@@ -1,0 +1,28 @@
+name: Remote mobile regression
+on:
+  push:
+    paths:
+      - 'app/src/main/assets/remote.html'
+      - 'tests/remote-browser.cjs'
+      - '.github/workflows/remote-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: if ! test -x /usr/bin/google-chrome; then npx playwright install --with-deps chromium; fi
+      - run: node tests/remote-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remote-display-screenshots
+          path: remote-test-screenshots/
+          if-no-files-found: ignore

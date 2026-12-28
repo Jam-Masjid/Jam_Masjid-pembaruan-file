@@ -4,7 +4,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: http: https:; connect-src http: https:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Remote Pairing - Smart Masjid V2</title>
+  <title>Jam Masjid · Remote TV</title>
   <style>
     :root {
       --bg: #071b33;
@@ -210,23 +210,104 @@
     .frame-thumb-serambi .thumb-clock{left:4%;right:36%;color:#174c4a}
     .frame-thumb-serambi .thumb-ticker{background:#174c4a;opacity:1}
 </style>
+<style>
+/* Remote dashboard; editor and transport contracts remain identical. */
+:root{--bg:#f4f6f2;--card:#fff;--card-2:#f0f5ef;--text:#17352f;--muted:#5d746b;--accent:#177653;--gold:#e5ba73;--border:#d9e4dc;--danger:#b83b43}
+[hidden],.topic-off{display:none!important}
+body{background:#f4f6f2;color:var(--text);padding:0 14px 176px;min-height:100vh}
+.container{max-width:760px}
+.app-header{display:flex;align-items:center;gap:10px;background:transparent;border:0;border-radius:0;padding:18px 0 13px;margin:0;color:var(--text)}
+.brand-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;background:#18634d;border-radius:14px;color:white;font-size:30px;font-weight:700}
+.brand-title{flex:1;min-width:0}
+.app-header h1{font-size:1.16rem;color:#17352f;white-space:nowrap;letter-spacing:-.035em}
+.app-header p{color:#6a7f74;font-size:.77rem;margin:2px 0 0}
+.brand-status{max-width:46%;min-width:0;text-align:right}
+.badge-status{margin:0;padding:6px 9px;background:#e3e9e1;color:#415c51;font-size:.67rem;line-height:1.3;overflow-wrap:anywhere;text-align:center}
+.badge-status.connected{background:#d6ecdd;color:#155a39}
+.badge-status.waiting{background:#f7e9c8;color:#765618}
+.mode-switch{position:sticky;top:0;z-index:20;background:#e5ede5;border:1px solid #d9e4da;padding:4px;gap:4px;border-radius:15px;margin-bottom:15px;box-shadow:0 4px 10px #17382c0a}
+.mode-switch button{color:#426257;min-height:42px;font-size:.88rem}
+.mode-switch button.active{background:#fff;color:#145f45;box-shadow:0 2px 7px #213b2521}
+.overview{border-radius:22px;background:linear-gradient(135deg,#194d40,#0d362d);padding:18px;color:#f7f9ef;box-shadow:0 10px 28px #184a3826}
+.overview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.overview-kicker{font-size:.7rem;letter-spacing:.08em;font-weight:750;color:#c1d7c5}
+.dash-chip{font-size:.7rem;font-weight:650;border:1px solid #ffffff33;background:#ffffff16;border-radius:99px;padding:5px 9px;text-align:center;max-width:70%;overflow-wrap:anywhere}
+.overview h2{margin:12px 0 3px;font-size:1.35rem;line-height:1.25;letter-spacing:-.025em;overflow-wrap:anywhere}
+.overview p{font-size:.83rem;color:#c0d6ca;line-height:1.4;margin:0 0 15px;overflow-wrap:anywhere}
+.dash-preview{border:1px solid #ffffff33;border-radius:14px;padding:8px;background:#ffffff0e}
+.dash-screen{height:112px;border-radius:9px;padding:12px 15px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(125deg,#e9e9d8,#f7f5ec);color:#174738;border:1px solid #ffffff50}
+.dash-screen span{font-size:.72rem;font-weight:670;overflow-wrap:anywhere}
+.dash-screen strong{font-weight:780;font-size:1.36rem;letter-spacing:-.04em;line-height:1.15}
+.dash-prayers{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.dash-prayers i{display:block;height:15px;background:#316453;border-radius:3px}.dash-prayers i:nth-child(3){background:#cda161}
+.preview-caption{display:flex;justify-content:space-between;gap:8px;font-size:.64rem;color:#c8d7c9;padding:6px 2px 0}
+.dash-connect{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:13px;background:#ffffff17;border:1px solid #ffffff29;color:#fff;font-size:.85rem;padding:10px 13px}
+.dash-connect span,.chevron{font-size:1.45rem;line-height:1;font-weight:400}
+.menu-heading{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 11px}.menu-heading h2{margin:0;font-size:1.1rem;letter-spacing:-.02em}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.menu-tile{display:flex;align-items:center;gap:9px;min-height:73px;text-align:left;border:1px solid #e1e7e0;background:#fff;color:#203b30;border-radius:15px;padding:11px 10px;font-size:.81rem;font-weight:690;box-shadow:0 2px 5px #18392a08;min-width:0}
+.menu-tile .chevron{margin-left:auto;color:#8da89b;flex:0 0 auto}
+.menu-icon{display:grid;place-items:center;height:36px;width:36px;flex:0 0 36px;background:#e3f1e5;color:#1c7452;border-radius:11px;font-size:22px;font-weight:550}
+.tone-1{background:#e6edf9;color:#426699}.tone-2{background:#f9eedb;color:#9c6e25}.tone-3{background:#ece6f5;color:#76589a}
+.editor-top{display:flex;align-items:center;gap:12px;margin:10px 0 15px}
+.back-button{width:44px;min-width:44px;padding:0;font-size:2.15rem;line-height:1;background:#fff;color:#20644c;border:1px solid #dce7df}
+.editor-top h2{font-size:1.35rem;margin:0;letter-spacing:-.035em}
+.editor-top p{font-size:.76rem;color:var(--muted);margin:3px 0 0}
+.card{border:1px solid #dce6dc;border-radius:18px;padding:17px;background:#fff;box-shadow:0 4px 12px #203b2e08;margin:0 0 12px;min-width:0}
+.card h2{border-color:#e7eee7;color:#1c644b;font-size:1rem;margin:0 0 12px}
+.card h3{color:#355c49;font-size:.9rem;margin-top:17px}
+.card p,.cloud-help,.online-note,.card small{font-size:.81rem;color:#61786b;line-height:1.55}
+label{color:#466155;font-size:.82rem;margin:10px 0 5px}
+input,select,textarea{color:#17352f;background:#f8faf7;border:1px solid #d0dfd1;border-radius:11px;font-size:16px;width:100%;min-width:0;min-height:45px;padding:11px}
+input:focus,select:focus,textarea:focus{outline:2px solid #70ac8c;outline-offset:1px}
+input:disabled,select:disabled,textarea:disabled{background:#eef2ed;color:#788c80}
+input::placeholder,textarea::placeholder{color:#84968a}
+button{background:#177653;color:#fff;font-weight:670}
+button.secondary,button.btn-secondary{background:#e9f1e9;border:1px solid #d4e3d7;color:#205a43}
+button.gold{background:#177653;color:#fff}
+button.danger{background:#fae5e5;color:#9c303a;border:1px solid #f0d3d5}
+button:focus-visible{outline:3px solid #d9a954;outline-offset:2px}
+.status-box{background:#edf5ef;border:1px solid #d9e7db;color:#355b46;font-size:.78rem;padding:10px}
+.grid-2,.grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-2>div,.grid-3>div{min-width:0}
+.photo-item,.preview-box{background:#eaf1e9;border-color:#bfd3c3;color:#536f60}
+.donasi-qr-preview{border:1px solid #dce6dc}
+#cloudTV{font-size:.7rem;color:#fff;max-width:48%;overflow-wrap:anywhere}
+.action-dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,788px);z-index:25;background:#fffffff5;border:1px solid #d8e5da;border-radius:19px 19px 0 0;padding:9px 14px max(9px,env(safe-area-inset-bottom));box-shadow:0 -7px 22px #17392b14}
+.action-dock .btn-row{display:flex;flex-wrap:nowrap;margin:0;gap:7px}
+.action-dock .btn-row button:first-child{flex:1;min-width:0;font-size:.85rem!important;padding:10px!important}
+.action-dock .btn-row button.secondary{max-width:36%;font-size:.75rem;padding:8px}
+.action-dock .status-box{padding:5px 8px;margin-top:6px;font-size:.7rem;max-height:72px;overflow:auto;line-height:1.4}
+.action-dock .sync-note{display:none}
+body[data-ready="false"] #settingsWrapper,body[data-ready="false"] #cloudEditor{display:none!important}
+body[data-current-topic="home"] .action-dock,body[data-current-topic="koneksi"] .action-dock{display:none!important}
+.remote-frame-preview{max-width:100%;border-color:#b8cdbb}
+.local-only{border-style:dashed;background:#f8faf7}
+@media(min-width:600px){body{padding-left:24px;padding-right:24px}.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-screen{height:140px}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:370px){body{padding-left:10px;padding-right:10px}.menu-tile{padding:10px 8px;gap:6px;font-size:.76rem}.menu-icon{width:31px;height:31px;flex-basis:31px;font-size:19px}.grid-2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.card p[style]{color:#61786b!important}
+
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>Remot Masjid</h1>
-      <p>Kelola informasi dan layar masjid dari Wi-Fi lokal atau internet.</p>
-      <div id="connBadge" class="badge-status" role="status" aria-live="polite">Wi-Fi lokal: belum terhubung</div>
+<div class="container">
+    <header class="app-header">
+      <div class="brand-mark" aria-hidden="true"><span>◷</span></div><div class="brand-title"><h1>Jam Masjid</h1>
+      <p>Remote TV</p>
+      </div><div class="brand-status"><div id="connBadge" class="badge-status" role="status" aria-live="polite">Wi-Fi lokal: belum terhubung</div>
       <div id="cloudConnBadge" class="badge-status" role="status" aria-live="polite" hidden>Online: belum terhubung</div>
-    </header>
+    </div></header>
 
     <nav class="mode-switch" aria-label="Mode koneksi">
       <button id="localTab" type="button" class="active" aria-pressed="true" onclick="setMode('local')">Wi-Fi lokal</button>
       <button id="onlineTab" type="button" aria-pressed="false" onclick="setMode('online')">Online</button>
     </nav>
-    <section id="onlinePanel" hidden>
-      <div class="card">
-        <div class="cloud-status-line"><h2>Koneksi Cloudflare</h2><span id="cloudTV">Belum terhubung</span></div>
+    <section id="remoteHome" data-topic="home">
+<div class="overview"><div class="overview-heading"><span class="overview-kicker">TV MASJID</span><span id="dashConnection" class="dash-chip">Belum terhubung</span></div><h2 id="dashMosque">Hubungkan TV Anda</h2><p id="dashLocation">Pilih Wi-Fi lokal atau internet untuk mengelola TV.</p><div class="dash-preview" id="dashPreview"><div class="dash-screen"><span id="dashFrame">Pratinjau desain</span><strong id="dashMode">—</strong><div class="dash-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="preview-caption"><span>Pratinjau konfigurasi</span><span id="dashLayout">Bukan siaran langsung</span></div></div><button class="dash-connect" id="dashConnect" type="button" data-open-topic="koneksi">Pengaturan koneksi <span aria-hidden="true">›</span></button></div>
+<div class="menu-heading"><h2>Menu TV Masjid</h2></div><div class="menu-grid" id="remoteMenu"><button class="menu-tile" type="button" data-open-topic="tampilan"><span class="menu-icon tone-0" aria-hidden="true">▣</span><span>Tampilan TV</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="salat"><span class="menu-icon tone-1" aria-hidden="true">◷</span><span>Jadwal salat</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="pengumuman"><span class="menu-icon tone-2" aria-hidden="true">▤</span><span>Pengumuman</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="kajian"><span class="menu-icon tone-3" aria-hidden="true">▦</span><span>Pengajian</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="kas"><span class="menu-icon tone-0" aria-hidden="true">▥</span><span>Laporan kas</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="donasi"><span class="menu-icon tone-1" aria-hidden="true">◇</span><span>Donasi / QRIS</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="jumat"><span class="menu-icon tone-2" aria-hidden="true">◈</span><span>Petugas Jumat</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="agenda"><span class="menu-icon tone-3" aria-hidden="true">▧</span><span>Agenda</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="nasihat"><span class="menu-icon tone-0" aria-hidden="true">❝</span><span>Nasihat jamaah</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="media"><span class="menu-icon tone-1" aria-hidden="true">▷</span><span>Foto &amp; video</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="barang"><span class="menu-icon tone-2" aria-hidden="true">⌕</span><span>Barang hilang</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="masjid"><span class="menu-icon tone-3" aria-hidden="true">⌂</span><span>Identitas masjid</span><span class="chevron" aria-hidden="true">›</span></button></div></section><section id="editorTop" class="editor-top" hidden><button type="button" class="back-button" data-open-topic="home" aria-label="Kembali ke menu utama">‹</button><div><h2 id="editorTitle"></h2><p id="editorHint"></p></div></section><section class="card unavailable" id="topicUnavailable" hidden><h2>Pengaturan belum tersedia</h2><p id="unavailableText"></p><button type="button" data-open-topic="koneksi">Buka koneksi TV</button></section><section id="onlinePanel" hidden>
+      <div class="card" data-topic="koneksi">
+        <div class="cloud-status-line"><h2>Koneksi internet</h2><span id="cloudTV">Belum terhubung</span></div>
         <label for="cloudUrl">Alamat Worker HTTPS</label>
         <input id="cloudUrl" type="url" placeholder="https://jam-masjid-relay.donyfar90.workers.dev" autocomplete="url">
         <label for="cloudToken">Token manual (opsional, cadangan)</label>
@@ -235,67 +316,45 @@
         <div class="btn-row"><button id="cloudConnect" type="button" onclick="loadCloud()">Hubungkan / Muat ulang</button><button id="cloudForget" type="button" class="secondary" onclick="forgetCloud()" hidden>Lupakan koneksi HP</button></div>
         <div id="cloudMessage" class="status-box" role="status">Aktifkan TV, lalu pairing satu kali melalui Wi-Fi.</div>
       </div>
-      <div class="card" id="cloudEditor" hidden>
-        <h2>Informasi masjid dari jarak jauh</h2>
-        <div id="cloudMosque" class="cloud-help"></div>
-        <label for="c_announcement">Pengumuman</label><textarea id="c_announcement" maxlength="6000" rows="5"></textarea>
+      <div id="cloudEditor" hidden>
+        <div id="cloudMosque" class="cloud-help" hidden=""></div>
+        <section class="card" data-topic="pengumuman"><h2>Pengumuman &amp; teks berjalan</h2><label for="c_announcement">Pengumuman</label><textarea id="c_announcement" maxlength="6000" rows="5"></textarea>
         <label for="c_message">Teks berjalan</label><textarea id="c_message" maxlength="2000"></textarea>
-        <label for="c_report">Laporan / informasi</label><textarea id="c_report" maxlength="6000" rows="4"></textarea>
-        <label for="c_frameStyle">Desain frame TV</label>
+        </section><section class="card" data-topic="agenda"><h2>Agenda &amp; laporan kegiatan</h2><label for="c_report">Laporan / informasi</label><textarea id="c_report" maxlength="6000" rows="4"></textarea>
+        </section><section class="card" data-topic="tampilan"><h2>Mode &amp; desain TV</h2><label for="c_frameStyle">Desain frame TV</label>
         <select id="c_frameStyle" disabled onchange="paintFramePreview('c_frameStyle','cloudFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option><option value="serambi" disabled>Serambi Nusantara</option></select>
         <div aria-hidden="true" id="cloudFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
         <small id="c_frameHelp" class="cloud-help">Menunggu dukungan frame dari TV.</small>
         <label for="c_displayMode">Mode layar</label>
-        <select id="c_displayMode"><option value="background">Jam & foto latar</option><option value="info">Slide informasi</option><option value="youtube">YouTube (URL yang sudah diatur)</option><option value="video" disabled>Video lokal tersimpan di TV</option><option value="auto">Otomatis bergantian</option></select>
-        <h3>Petugas Jumat</h3>
-        <div class="grid-2"><div><label for="c_jumatKhatib">Khatib</label><input id="c_jumatKhatib" maxlength="200"></div><div><label for="c_jumatImam">Imam</label><input id="c_jumatImam" maxlength="200"></div><div><label for="c_jumatMuadzin">Muadzin</label><input id="c_jumatMuadzin" maxlength="200"></div><div><label for="c_jumatTema">Tema</label><input id="c_jumatTema" maxlength="500"></div></div>
-        <h3>Jadwal kajian</h3>
-        <div class="grid-2"><div><label for="c_pengajianTanggal">Tanggal</label><input id="c_pengajianTanggal" type="date"></div><div><label for="c_pengajianJam">Jam</label><input id="c_pengajianJam" maxlength="30"></div></div>
+        <select id="c_displayMode"><option value="background">Jam &amp; foto latar</option><option value="info">Slide informasi</option><option value="youtube">YouTube (URL yang sudah diatur)</option><option value="video" disabled>Video lokal tersimpan di TV</option><option value="auto">Otomatis bergantian</option></select>
+        </section><section class="card" data-topic="jumat"><h2>Petugas Jumat</h2><div class="grid-2"><div><label for="c_jumatKhatib">Khatib</label><input id="c_jumatKhatib" maxlength="200"></div><div><label for="c_jumatImam">Imam</label><input id="c_jumatImam" maxlength="200"></div><div><label for="c_jumatMuadzin">Muadzin</label><input id="c_jumatMuadzin" maxlength="200"></div><div><label for="c_jumatTema">Tema</label><input id="c_jumatTema" maxlength="500"></div></div>
+        </section><section class="card" data-topic="kajian"><h2>Pengajian &amp; penceramah</h2><div class="grid-2"><div><label for="c_pengajianTanggal">Tanggal</label><input id="c_pengajianTanggal" type="date"></div><div><label for="c_pengajianJam">Jam</label><input id="c_pengajianJam" maxlength="30"></div></div>
         <label for="c_pengajianPenceramah">Penceramah</label><input id="c_pengajianPenceramah" maxlength="200">
         <label for="c_pengajianTema">Tema kajian</label><input id="c_pengajianTema" maxlength="500">
-        <div id="c_fullInfoControls" hidden>
-        <label for="c_infoLayout">Ukuran slide informasi</label>
+        </section><div id="c_fullInfoControls" hidden>
+        <section class="card" data-topic="tampilan"><h2>Tata letak informasi</h2><label for="c_infoLayout">Ukuran slide informasi</label>
         <select id="c_infoLayout"><option value="panel">Panel biasa + jadwal salat</option><option value="fullscreen">Layar penuh + jam kecil</option></select>
         <p>Pilih Otomatis Bergantian agar informasi layar penuh kembali ke jadwal salat.</p>
-        <label for="c_kajianAgenda">Daftar jadwal kajian (opsional)</label>
-        <textarea id="c_kajianAgenda" maxlength="2400" rows="5" placeholder="Ahad | Ba'da Subuh | Ustadz ... | Kajian akhlak&#10;Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
+        </section><section class="card" data-topic="kajian"><h2>Daftar jadwal kajian</h2><label for="c_kajianAgenda">Daftar jadwal kajian (opsional)</label>
+        <textarea id="c_kajianAgenda" maxlength="2400" rows="5" placeholder="Ahad | Ba'da Subuh | Ustadz ... | Kajian akhlak
+Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
         <p>Satu baris: hari/tanggal | jam | penceramah | tema. Tanggal YYYY-MM-DD yang lewat disembunyikan.</p>
-        </div>
+        </section></div>
         <div id="cloudExtended" hidden>
-        <h2>Identitas Masjid & Tampilan</h2>
-        <div class="grid-2">
-          <div><label for="c_mosque">Nama Masjid</label><input id="c_mosque" maxlength="200"></div>
-          <div><label for="c_location">Alamat & Telepon</label><input id="c_location" maxlength="300"></div>
-          <div><label for="c_slideDuration">Durasi Slideshow Foto (detik)</label><input id="c_slideDuration" type="number" min="5" max="86400"></div>
+        <section class="card" data-topic="masjid"><h2>Identitas masjid</h2><div class="grid-2"><div><label for="c_mosque">Nama Masjid</label><input id="c_mosque" maxlength="200"></div>
+          <div><label for="c_location">Alamat &amp; Telepon</label><input id="c_location" maxlength="300"></div>
+          </div></section><section class="card" data-topic="tampilan"><h2>Durasi tayangan</h2><div class="grid-2"><div><label for="c_slideDuration">Durasi Slideshow Foto (detik)</label><input id="c_slideDuration" type="number" min="5" max="86400"></div>
           <div><label for="c_infoSlideDuration">Durasi Slide Informasi (detik)</label><input id="c_infoSlideDuration" type="number" min="5" max="86400"></div>
-          <div><label for="c_fridayMode">Tampilan Kolom Jumat</label><select id="c_fridayMode"><option value="auto">Otomatis saat Jumat</option><option value="always_jumuah">Selalu Jumu'ah</option><option value="always_dzuhur">Selalu Dzuhur</option></select></div>
-        </div>
-        <label for="c_youtube">URL Video / Live YouTube</label><input id="c_youtube" type="url" maxlength="2048">
+          </div></section><section class="card" data-topic="salat"><h2>Kolom Jumat</h2><div><label for="c_fridayMode">Tampilan Kolom Jumat</label><select id="c_fridayMode"><option value="auto">Otomatis saat Jumat</option><option value="always_jumuah">Selalu Jumu'ah</option><option value="always_dzuhur">Selalu Dzuhur</option></select></div>
+        </section><section class="card" data-topic="media"><h2>Tayangan online &amp; latar</h2><label for="c_youtube">URL Video / Live YouTube</label><input id="c_youtube" type="url" maxlength="2048">
         <label for="c_backgroundUrl">URL Gambar Background Online</label><input id="c_backgroundUrl" type="url" maxlength="2048">
-        <h2>Laporan Kas</h2><div class="grid-2">
+        </section><section class="card" data-topic="kas"><h2>Laporan kas</h2><div class="grid-2">
           <div><label for="c_kasAwal">Saldo Awal Kas (Rp)</label><input id="c_kasAwal" type="number"></div>
           <div><label for="c_kasMasuk">Pemasukan Pekan Ini (Rp)</label><input id="c_kasMasuk" type="number"></div>
           <div><label for="c_kasKeluar">Pengeluaran Pekan Ini (Rp)</label><input id="c_kasKeluar" type="number"></div>
           <div><label for="c_kasNote">Keterangan Kas</label><input id="c_kasNote" maxlength="6000"></div>
         </div>
-<div id="c_signageFields" hidden>
-      <h2>Rincian laporan keuangan</h2>
-      <p>Opsional. Isi sesuai pembukuan dan cocokkan rincian dengan total pemasukan/pengeluaran di atas.</p>
-      <div class="grid-2"><div><label for="c_kasPeriode">Periode laporan</label><input id="c_kasPeriode" maxlength="100" placeholder="Contoh: 1–7 Januari 2027"></div>
-<div><label for="c_kasRincianMasuk">Rincian pemasukan (nominal per baris)</label><textarea id="c_kasRincianMasuk" maxlength="1200" rows="3" placeholder="Contoh: Infak Jumat — Rp ..."></textarea></div>
-<div><label for="c_kasRincianKeluar">Rincian pengeluaran (nominal per baris)</label><textarea id="c_kasRincianKeluar" maxlength="1200" rows="3" placeholder="Contoh: Kebersihan — Rp ..."></textarea></div></div>
-      <h2>Donasi Masjid</h2>
-      <p>Gunakan rekening resmi masjid. Slide hanya tampil bila rekening atau QRIS diisi.</p>
-      <div class="grid-2"><div><label for="c_donasiRekening">Rekening donasi resmi masjid</label><textarea id="c_donasiRekening" maxlength="1000" rows="3" placeholder="Bank, nomor rekening dan nama pemilik"></textarea></div>
-<div><label for="c_donasiNote">Keterangan donasi</label><textarea id="c_donasiNote" maxlength="500" rows="3" placeholder="Keterangan penggunaan dana atau kontak pengurus"></textarea></div></div><p>Gambar QRIS hanya dapat diunggah atau dihapus melalui Wi-Fi lokal.</p>
-      <h2>Nasihat / Pesan Jamaah</h2>
-      <div class="grid-2"><div><label for="c_nasihatJudul">Judul nasihat</label><input id="c_nasihatJudul" maxlength="160" placeholder="Contoh: Mari makmurkan masjid"></div>
-<div><label for="c_nasihatIsi">Isi nasihat / ayat / hadis</label><textarea id="c_nasihatIsi" maxlength="2000" rows="3" placeholder="Masukkan teks yang telah diperiksa pengurus"></textarea></div>
-<div><label for="c_nasihatSumber">Sumber nasihat (opsional)</label><input id="c_nasihatSumber" maxlength="200" placeholder="Contoh: referensi ayat atau hadis"></div></div>
-      <p>Slide donasi dan nasihat ikut bergantian dalam mode Slide Informasi atau Otomatis. Kosongkan untuk menyembunyikan.</p>
-    </div>
-<h2>Wilayah & Jadwal Waktu Salat</h2>
-        <div class="grid-2">
+</section><section class="card" data-topic="salat"><h2>Wilayah &amp; jadwal salat</h2><div class="grid-2">
           <div>
             <label for="c_scheduleMode">Sumber Jadwal Salat</label>
             <select id="c_scheduleMode">
@@ -323,11 +382,11 @@
           </div>
           <div>
             <label for="c_latitude">Latitude</label>
-            <input id="c_latitude" type="number" step="any" />
+            <input id="c_latitude" type="number" step="any">
           </div>
           <div>
             <label for="c_longitude">Longitude</label>
-            <input id="c_longitude" type="number" step="any" />
+            <input id="c_longitude" type="number" step="any">
           </div>
           <div>
             <label for="c_timezone">Zona Waktu</label>
@@ -339,81 +398,97 @@
           </div>
           <div>
             <label for="c_hijriOffset">Koreksi Hijriah (Hari)</label>
-            <input id="c_hijriOffset" type="number" min="-3" max="3" value="0" />
+            <input id="c_hijriOffset" type="number" min="-3" max="3" value="0">
           </div>
         </div>
 
         <h3>Jam Salat Manual (HH:MM)</h3>
         <div class="grid-3">
-          <div><label>Subuh</label><input id="c_t0" type="time" /></div>
-          <div><label>Syuruq</label><input id="c_t1" type="time" /></div>
-          <div><label>Dzuhur</label><input id="c_t2" type="time" /></div>
-          <div><label>Ashar</label><input id="c_t3" type="time" /></div>
-          <div><label>Maghrib</label><input id="c_t4" type="time" /></div>
-          <div><label>Isya</label><input id="c_t5" type="time" /></div>
+          <div><label>Subuh</label><input id="c_t0" type="time"></div>
+          <div><label>Syuruq</label><input id="c_t1" type="time"></div>
+          <div><label>Dzuhur</label><input id="c_t2" type="time"></div>
+          <div><label>Ashar</label><input id="c_t3" type="time"></div>
+          <div><label>Maghrib</label><input id="c_t4" type="time"></div>
+          <div><label>Isya</label><input id="c_t5" type="time"></div>
         </div>
 
         <h3>Jeda Iqomah (Menit)</h3>
         <div class="grid-3">
-          <div><label>Subuh</label><input id="c_iq0" type="number" min="0" max="60" /></div>
-          <div><label>Syuruq</label><input id="c_iq1" type="number" value="0" disabled /></div>
-          <div><label>Dzuhur</label><input id="c_iq2" type="number" min="0" max="60" /></div>
-          <div><label>Ashar</label><input id="c_iq3" type="number" min="0" max="60" /></div>
-          <div><label>Maghrib</label><input id="c_iq4" type="number" min="0" max="60" /></div>
-          <div><label>Isya</label><input id="c_iq5" type="number" min="0" max="60" /></div>
+          <div><label>Subuh</label><input id="c_iq0" type="number" min="0" max="60"></div>
+          <div><label>Syuruq</label><input id="c_iq1" type="number" value="0" disabled></div>
+          <div><label>Dzuhur</label><input id="c_iq2" type="number" min="0" max="60"></div>
+          <div><label>Ashar</label><input id="c_iq3" type="number" min="0" max="60"></div>
+          <div><label>Maghrib</label><input id="c_iq4" type="number" min="0" max="60"></div>
+          <div><label>Isya</label><input id="c_iq5" type="number" min="0" max="60"></div>
         </div>
 
         <h3>Koreksi / Ihtiyat Waktu Salat (Menit)</h3>
         <div class="grid-3">
-          <div><label>Subuh</label><input id="c_off0" type="number" min="-30" max="30" /></div>
-          <div><label>Syuruq</label><input id="c_off1" type="number" min="-30" max="30" /></div>
-          <div><label>Dzuhur</label><input id="c_off2" type="number" min="-30" max="30" /></div>
-          <div><label>Ashar</label><input id="c_off3" type="number" min="-30" max="30" /></div>
-          <div><label>Maghrib</label><input id="c_off4" type="number" min="-30" max="30" /></div>
-          <div><label>Isya</label><input id="c_off5" type="number" min="-30" max="30" /></div>
+          <div><label>Subuh</label><input id="c_off0" type="number" min="-30" max="30"></div>
+          <div><label>Syuruq</label><input id="c_off1" type="number" min="-30" max="30"></div>
+          <div><label>Dzuhur</label><input id="c_off2" type="number" min="-30" max="30"></div>
+          <div><label>Ashar</label><input id="c_off3" type="number" min="-30" max="30"></div>
+          <div><label>Maghrib</label><input id="c_off4" type="number" min="-30" max="30"></div>
+          <div><label>Isya</label><input id="c_off5" type="number" min="-30" max="30"></div>
         </div>
       
-<h2>Pengumuman Barang Ketinggalan</h2>
+</section><section class="card" data-topic="barang"><h2>Pengumuman Barang Ketinggalan</h2>
         <label for="c_barangTinggal">Daftar Barang (satu barang per baris)</label><textarea id="c_barangTinggal" maxlength="6000"></textarea>
         <label for="c_barangInfo">Info Pengambilan</label><input id="c_barangInfo" maxlength="1000">
         <h2>Pengumuman Barang Kehilangan</h2>
         <label for="c_kehilanganList">Daftar Barang yang Dicari</label><textarea id="c_kehilanganList" maxlength="6000"></textarea>
         <label for="c_kehilanganInfo">Kontak Pemilik / Pengurus</label><input id="c_kehilanganInfo" maxlength="1000">
-        </div>
-        <p id="cloudCapability" class="online-note">Pengaturan tambahan memerlukan versi TV dan Worker yang mendukungnya.</p>
-        <p class="online-note">Hanya kolom yang diubah akan dikirim. Jika TV offline, perubahan mengantre. Upload dan penghapusan foto, logo, foto penceramah dan video tetap melalui Wi-Fi lokal.</p>
+        </section><div id="c_signageFields" hidden>
+      <section class="card" data-topic="kas"><h2>Rincian laporan keuangan</h2>
+      <p>Opsional. Isi sesuai pembukuan dan cocokkan rincian dengan total pemasukan/pengeluaran di atas.</p>
+      <div class="grid-2"><div><label for="c_kasPeriode">Periode laporan</label><input id="c_kasPeriode" maxlength="100" placeholder="Contoh: 1–7 Januari 2027"></div>
+<div><label for="c_kasRincianMasuk">Rincian pemasukan (nominal per baris)</label><textarea id="c_kasRincianMasuk" maxlength="1200" rows="3" placeholder="Contoh: Infak Jumat — Rp ..."></textarea></div>
+<div><label for="c_kasRincianKeluar">Rincian pengeluaran (nominal per baris)</label><textarea id="c_kasRincianKeluar" maxlength="1200" rows="3" placeholder="Contoh: Kebersihan — Rp ..."></textarea></div></div>
+      </section><section class="card" data-topic="donasi"><h2>Donasi Masjid</h2>
+      <p>Gunakan rekening resmi masjid. Slide hanya tampil bila rekening atau QRIS diisi.</p>
+      <div class="grid-2"><div><label for="c_donasiRekening">Rekening donasi resmi masjid</label><textarea id="c_donasiRekening" maxlength="1000" rows="3" placeholder="Bank, nomor rekening dan nama pemilik"></textarea></div>
+<div><label for="c_donasiNote">Keterangan donasi</label><textarea id="c_donasiNote" maxlength="500" rows="3" placeholder="Keterangan penggunaan dana atau kontak pengurus"></textarea></div></div><p>Gambar QRIS hanya dapat diunggah atau dihapus melalui Wi-Fi lokal.</p>
+      </section><section class="card" data-topic="nasihat"><h2>Nasihat / Pesan Jamaah</h2>
+      <div class="grid-2"><div><label for="c_nasihatJudul">Judul nasihat</label><input id="c_nasihatJudul" maxlength="160" placeholder="Contoh: Mari makmurkan masjid"></div>
+<div><label for="c_nasihatIsi">Isi nasihat / ayat / hadis</label><textarea id="c_nasihatIsi" maxlength="2000" rows="3" placeholder="Masukkan teks yang telah diperiksa pengurus"></textarea></div>
+<div><label for="c_nasihatSumber">Sumber nasihat (opsional)</label><input id="c_nasihatSumber" maxlength="200" placeholder="Contoh: referensi ayat atau hadis"></div></div>
+      <p>Slide donasi dan nasihat ikut bergantian dalam mode Slide Informasi atau Otomatis. Kosongkan untuk menyembunyikan.</p>
+    </section></div>
+</div>
+        <p id="cloudCapability" class="online-note" data-topic="koneksi">Pengaturan tambahan memerlukan versi TV dan Worker yang mendukungnya.</p>
+        <section class="action-dock" data-actions="true"><p class="online-note sync-note">Perubahan online dikirim ke antrean; status konfirmasi TV ditampilkan di bawah.</p>
         <div class="btn-row"><button id="cloudSend" type="button" onclick="sendCloud()">Simpan &amp; terapkan ke TV</button><button id="cloudReload" type="button" class="secondary" onclick="sendCloud({reload:true})" hidden>Refresh layar TV</button></div>
         <div class="status-box" id="cloudDelivery" role="status">Belum ada perubahan dikirim.</div>
-      </div>
-    </section>
+      </section></div>
+    <section class="card local-only" data-topic="media"><h2>Media lokal</h2><p>Unggah foto dan video hanya melalui Wi-Fi yang sama dengan TV.</p><button type="button" class="secondary" data-go-local="media">Buka Wi-Fi lokal</button></section><section class="card local-only" data-topic="masjid"><h2>Media lokal</h2><p>Unggah atau ganti logo melalui Wi-Fi lokal.</p><button type="button" class="secondary" data-go-local="masjid">Buka Wi-Fi lokal</button></section><section class="card local-only" data-topic="kajian"><h2>Media lokal</h2><p>Unggah foto penceramah melalui Wi-Fi lokal.</p><button type="button" class="secondary" data-go-local="kajian">Buka Wi-Fi lokal</button></section><section class="card local-only" data-topic="donasi"><h2>Media lokal</h2><p>Unggah dan hapus gambar QRIS resmi melalui Wi-Fi lokal.</p><button type="button" class="secondary" data-go-local="donasi">Buka Wi-Fi lokal</button></section></section>
     <section id="localPanel">
     <!-- KARTU PAIRING -->
-    <div class="card">
-      <h2>1. Pairing Perangkat Jam Masjid</h2>
-      <div class="grid-2">
+    <div class="card" data-topic="koneksi">
+      <h2>Hubungkan TV Masjid</h2>
+      <p>Gunakan PIN yang tampil di TV. Setelah pairing, akses tersimpan di HP.</p><div class="grid-2">
         <div>
           <label for="baseUrl">Alamat IP / URL TV Masjid</label>
-          <input id="baseUrl" type="text" placeholder="http://192.168.1.50:8081" />
+          <input id="baseUrl" type="text" placeholder="http://192.168.1.50:8081">
         </div>
         <div>
           <label for="pairingPin">PIN Pairing (Lihat di Pengaturan TV)</label>
-          <input id="pairingPin" type="text" inputmode="numeric" maxlength="8" placeholder="Contoh: 1234" />
+          <input id="pairingPin" type="text" inputmode="numeric" maxlength="8" placeholder="Contoh: 1234">
         </div>
       </div>
       <div class="btn-row">
-        <button type="button" class="gold" onclick="pairDevice()">🔗 Hubungkan & Pairing</button>
+        <button type="button" class="gold" onclick="pairDevice()">🔗 Hubungkan &amp; Pairing</button>
         <button type="button" class="secondary" onclick="scanLocalNetwork()">🔍 Cari Otomatis di Wi-Fi</button>
       </div>
-      <div id="pairStatus" class="status-box">Cari TV otomatis di Wi-Fi, masukkan PIN TV, lalu klik Hubungkan & Pairing.</div>
+      <div id="pairStatus" class="status-box">Cari TV otomatis di Wi-Fi, masukkan PIN TV, lalu klik Hubungkan &amp; Pairing.</div>
     </div>
 
     <!-- PANEL PENGATURAN (MUNCUL SETELAH TERHUBUNG / BISA LANGSUNG DIPAKAI) -->
     <div id="settingsWrapper">
       <!-- UPLOAD & KELOLA FOTO -->
-      <div class="card">
-        <h2>2. Upload & Kelola Foto Background TV</h2>
+      <div class="card" data-topic="media">
+        <h2>Foto latar TV</h2>
         <p style="font-size:0.82rem;color:#cbd5e1;margin:0 0 8px;">Foto akan dikompres otomatis dan langsung dikirim ke penyimpanan internal TV Masjid untuk slideshow.</p>
-        <input id="photoFiles" type="file" accept="image/*" multiple />
+        <input id="photoFiles" type="file" accept="image/*" multiple>
         <div class="btn-row">
           <button type="button" onclick="uploadSelectedPhotos()">⬆️ Upload Foto ke TV Masjid</button>
           <button type="button" class="secondary" onclick="refreshPhotos()">🔄 Muat Ulang Daftar Foto</button>
@@ -424,7 +499,7 @@
       </div>
 
       <!-- VIDEO LOKAL, terpisah dari galeri foto dan koneksi online -->
-      <div class="card" id="videoCard" hidden>
+      <div class="card" id="videoCard" hidden data-topic="media">
         <h2>Video Lokal TV</h2>
         <p class="cloud-help">Pilih video MP4 (H.264), maksimal 100 MB per video dan 5 video. HP dan TV harus satu Wi-Fi. Video disimpan di TV dan diputar bergantian tanpa suara, termasuk saat internet putus.</p>
         <input id="videoFile" type="file" accept="video/mp4,.mp4">
@@ -439,78 +514,20 @@
       </div>
 
       <!-- MODE TAMPILAN & IDENTITAS -->
-      <div class="card">
-        <h2>3. Identitas Masjid & Mode Layar</h2>
-        <div class="grid-2">
-          <div>
-            <label for="mosque">Nama Masjid</label>
-            <input id="mosque" type="text" placeholder="Masjid Nurul Himmah" />
-          </div>
-          <div>
-            <label for="location">Alamat & Telepon</label>
-            <input id="location" type="text" placeholder="Surabaya, Jawa Timur" />
-          </div>
-          <div>
-            <label for="displayMode">Mode Utama Layar Tengah</label>
-            <select id="displayMode">
-              <option value="background">Foto Latar Penuh</option>
-              <option value="info">Slide Informasi (Kas, Jumat, Pengumuman)</option>
-              <option value="youtube">Tayangan Video / Live YouTube</option>
-              <option value="video" disabled>Video lokal dari HP</option>
-              <option value="auto">Otomatis Bergantian (Foto ↔ Info ↔ YouTube)</option>
-            </select>
-          </div>
-          <div>
-            <label for="frameStyle">Desain frame TV</label>
-            <select id="frameStyle" disabled onchange="paintFramePreview('frameStyle','localFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option><option value="serambi" disabled>Serambi Nusantara</option></select>
-        <div aria-hidden="true" id="localFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
-            <small id="localFrameHelp" class="cloud-help">Hubungkan ke TV untuk memilih frame.</small>
-          </div>
-          <div>
-            <label for="slideDuration">Durasi Slideshow Foto (detik)</label>
-            <input id="slideDuration" type="number" min="5" value="15" />
-          </div>
-          <div>
-            <label for="infoSlideDuration">Durasi Slide Informasi (detik)</label>
-            <input id="infoSlideDuration" type="number" min="5" value="12" />
-          </div>
-          <div>
-            <label for="fridayMode">Tampilan Kolom Jumat</label>
-            <select id="fridayMode">
-              <option value="auto">Otomatis "Jumu'ah" saat Jumat</option>
-              <option value="always_jumuah">Selalu "Jumu'ah"</option>
-              <option value="always_dzuhur">Selalu "Dzuhur"</option>
-            </select>
-          </div>
-        </div>
-        <div id="fullInfoControls" hidden>
-        <label for="infoLayout">Ukuran slide informasi</label>
-        <select id="infoLayout"><option value="panel">Panel biasa + jadwal salat</option><option value="fullscreen">Layar penuh + jam kecil</option></select>
-        <p>Pilih Otomatis Bergantian agar informasi layar penuh kembali ke jadwal salat.</p>
-        <label for="kajianAgenda">Daftar jadwal kajian (opsional)</label>
-        <textarea id="kajianAgenda" maxlength="2400" rows="5" placeholder="Ahad | Ba'da Subuh | Ustadz ... | Kajian akhlak&#10;Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
-        <p>Satu baris: hari/tanggal | jam | penceramah | tema. Tanggal YYYY-MM-DD yang lewat disembunyikan.</p>
-        </div>
-        <label for="youtube">URL Video / Live YouTube</label>
-        <input id="youtube" type="text" placeholder="https://www.youtube.com/watch?v=..." />
-        <label for="backgroundUrl">URL Gambar Background Online (Opsional)</label>
-        <input id="backgroundUrl" type="text" placeholder="https://contoh.com/masjid.jpg" />
-      </div>
-
       <!-- LOGO MASJID -->
-      <div class="card">
-        <h2>Logo Masjid (Pojok Kiri Atas)</h2>
+      <div class="card" data-topic="masjid">
+        <h2>Logo masjid</h2>
         <div id="logoPreview" class="preview-box logo">Bawaan</div>
-        <input id="logoFile" type="file" accept="image/*" onchange="pickLogo()" />
+        <input id="logoFile" type="file" accept="image/*" onchange="pickLogo()">
         <div class="btn-row">
           <button type="button" class="secondary" onclick="resetLogo()">↩️ Kembalikan Logo Bawaan</button>
         </div>
-        <div id="logoStatus" class="status-box">Pilih gambar logo, lalu tekan "SIMPAN & TERAPKAN KE TV" di bagian bawah.</div>
+        <div id="logoStatus" class="status-box">Pilih gambar logo, lalu tekan "SIMPAN &amp; TERAPKAN KE TV" di bagian bawah.</div>
       </div>
 
       <!-- WILAYAH & JADWAL SALAT -->
-      <div class="card">
-        <h2>4. Wilayah & Jadwal Waktu Salat</h2>
+      <div class="card" data-topic="salat">
+        <h2>Wilayah &amp; jadwal salat</h2>
         <div class="grid-2">
           <div>
             <label for="scheduleMode">Sumber Jadwal Salat</label>
@@ -539,11 +556,11 @@
           </div>
           <div>
             <label for="latitude">Latitude</label>
-            <input id="latitude" type="number" step="any" />
+            <input id="latitude" type="number" step="any">
           </div>
           <div>
             <label for="longitude">Longitude</label>
-            <input id="longitude" type="number" step="any" />
+            <input id="longitude" type="number" step="any">
           </div>
           <div>
             <label for="timezone">Zona Waktu</label>
@@ -555,63 +572,164 @@
           </div>
           <div>
             <label for="hijriOffset">Koreksi Hijriah (Hari)</label>
-            <input id="hijriOffset" type="number" min="-3" max="3" value="0" />
+            <input id="hijriOffset" type="number" min="-3" max="3" value="0">
           </div>
         </div>
 
         <h3>Jam Salat Manual (HH:MM)</h3>
         <div class="grid-3">
-          <div><label>Subuh</label><input id="t0" type="time" /></div>
-          <div><label>Syuruq</label><input id="t1" type="time" /></div>
-          <div><label>Dzuhur</label><input id="t2" type="time" /></div>
-          <div><label>Ashar</label><input id="t3" type="time" /></div>
-          <div><label>Maghrib</label><input id="t4" type="time" /></div>
-          <div><label>Isya</label><input id="t5" type="time" /></div>
+          <div><label>Subuh</label><input id="t0" type="time"></div>
+          <div><label>Syuruq</label><input id="t1" type="time"></div>
+          <div><label>Dzuhur</label><input id="t2" type="time"></div>
+          <div><label>Ashar</label><input id="t3" type="time"></div>
+          <div><label>Maghrib</label><input id="t4" type="time"></div>
+          <div><label>Isya</label><input id="t5" type="time"></div>
         </div>
 
         <h3>Jeda Iqomah (Menit)</h3>
         <div class="grid-3">
-          <div><label>Subuh</label><input id="iq0" type="number" min="0" max="60" /></div>
-          <div><label>Syuruq</label><input id="iq1" type="number" value="0" disabled /></div>
-          <div><label>Dzuhur</label><input id="iq2" type="number" min="0" max="60" /></div>
-          <div><label>Ashar</label><input id="iq3" type="number" min="0" max="60" /></div>
-          <div><label>Maghrib</label><input id="iq4" type="number" min="0" max="60" /></div>
-          <div><label>Isya</label><input id="iq5" type="number" min="0" max="60" /></div>
+          <div><label>Subuh</label><input id="iq0" type="number" min="0" max="60"></div>
+          <div><label>Syuruq</label><input id="iq1" type="number" value="0" disabled></div>
+          <div><label>Dzuhur</label><input id="iq2" type="number" min="0" max="60"></div>
+          <div><label>Ashar</label><input id="iq3" type="number" min="0" max="60"></div>
+          <div><label>Maghrib</label><input id="iq4" type="number" min="0" max="60"></div>
+          <div><label>Isya</label><input id="iq5" type="number" min="0" max="60"></div>
         </div>
 
         <h3>Koreksi / Ihtiyat Waktu Salat (Menit)</h3>
         <div class="grid-3">
-          <div><label>Subuh</label><input id="off0" type="number" min="-30" max="30" /></div>
-          <div><label>Syuruq</label><input id="off1" type="number" min="-30" max="30" /></div>
-          <div><label>Dzuhur</label><input id="off2" type="number" min="-30" max="30" /></div>
-          <div><label>Ashar</label><input id="off3" type="number" min="-30" max="30" /></div>
-          <div><label>Maghrib</label><input id="off4" type="number" min="-30" max="30" /></div>
-          <div><label>Isya</label><input id="off5" type="number" min="-30" max="30" /></div>
+          <div><label>Subuh</label><input id="off0" type="number" min="-30" max="30"></div>
+          <div><label>Syuruq</label><input id="off1" type="number" min="-30" max="30"></div>
+          <div><label>Dzuhur</label><input id="off2" type="number" min="-30" max="30"></div>
+          <div><label>Ashar</label><input id="off3" type="number" min="-30" max="30"></div>
+          <div><label>Maghrib</label><input id="off4" type="number" min="-30" max="30"></div>
+          <div><label>Isya</label><input id="off5" type="number" min="-30" max="30"></div>
         </div>
       </div>
 
       <!-- LAPORAN KAS & JUMAT -->
-      <div class="card">
-        <h2>5. Laporan Kas & Petugas Jumat</h2>
+      <!-- PENGAJIAN & PENCERAMAH -->
+      <div class="card" data-topic="kajian">
+        <h2>Pengajian &amp; penceramah</h2>
         <div class="grid-2">
-          <div><label for="kasAwal">Saldo Awal Kas (Rp)</label><input id="kasAwal" type="number" /></div>
-          <div><label for="kasMasuk">Pemasukan Pekan Ini (Rp)</label><input id="kasMasuk" type="number" /></div>
-          <div><label for="kasKeluar">Pengeluaran Pekan Ini (Rp)</label><input id="kasKeluar" type="number" /></div>
-          <div><label for="kasNote">Keterangan Kas</label><input id="kasNote" type="text" /></div>
-          <div><label for="jumatKhatib">Khatib Jumat</label><input id="jumatKhatib" type="text" /></div>
-          <div><label for="jumatImam">Imam Jumat</label><input id="jumatImam" type="text" /></div>
-          <div><label for="jumatMuadzin">Muadzin / Bilal</label><input id="jumatMuadzin" type="text" /></div>
-          <div><label for="jumatTema">Tema Khutbah</label><input id="jumatTema" type="text" /></div>
+          <div><label for="pengajianTanggal">Tanggal Pengajian</label><input id="pengajianTanggal" type="date"></div>
+          <div><label for="pengajianJam">Jam Pengajian</label><input id="pengajianJam" type="text" placeholder="Ba'da Maghrib / 19.30 WIB"></div>
+          <div><label for="pengajianPenceramah">Nama Penceramah</label><input id="pengajianPenceramah" type="text" placeholder="Ustadz ..."></div>
+          <div><label for="pengajianTema">Tema Pengajian</label><input id="pengajianTema" type="text" placeholder="Keutamaan Menuntut Ilmu"></div>
         </div>
+        <label for="fotoFile">Foto Penceramah</label>
+        <div id="fotoPreview" class="preview-box foto">Belum ada foto</div>
+        <input id="fotoFile" type="file" accept="image/*" onchange="pickFoto()">
+        <div class="btn-row">
+          <button type="button" class="danger" onclick="removeFoto()">🗑️ Hapus Foto Penceramah</button>
+        </div>
+        <div id="fotoStatus" class="status-box">Slide tampil di mode "Slide Informasi" / "Otomatis" dan hilang sendiri setelah tanggalnya lewat. Tekan "SIMPAN &amp; TERAPKAN KE TV" di bagian bawah.</div>
       </div>
 
-      <div class="card" id="signageCard" hidden><div id="signageFields" hidden>
-      <h2>Rincian laporan keuangan</h2>
+      <!-- BARANG KETINGGALAN -->
+      <div class="card" data-topic="barang">
+        <h2>Barang ketinggalan</h2>
+        <label for="barangTinggal">Daftar Barang (satu barang per baris)</label>
+        <textarea id="barangTinggal" placeholder="Dompet hitam di saf depan
+Kunci motor Honda
+Mukena warna putih"></textarea>
+        <label for="barangInfo">Info Pengambilan (opsional)</label>
+        <input id="barangInfo" type="text" placeholder="Silakan ambil di sekretariat / hubungi pengurus">
+        <div class="status-box">Kosongkan daftar barang untuk menyembunyikan slide ini. Tekan "SIMPAN &amp; TERAPKAN KE TV" di bagian bawah.</div>
+      </div>
+
+      <!-- BARANG KEHILANGAN -->
+      <div class="card" data-topic="barang">
+        <h2>Barang kehilangan</h2>
+        <label for="kehilanganList">Daftar Barang yang Dicari (satu barang per baris)</label>
+        <textarea id="kehilanganList" placeholder="Dompet coklat, hilang sekitar waktu Isya
+Kunci mobil Avanza"></textarea>
+        <label for="kehilanganInfo">Kontak Pemilik / Pengurus (opsional)</label>
+        <input id="kehilanganInfo" type="text" placeholder="Hubungi Bapak ... 08xx-xxxx-xxxx">
+        <div class="status-box">Berbeda dengan "Barang Ketinggalan" (barang yang ditemukan pengurus). Kosongkan daftar untuk menyembunyikan slide ini, lalu tekan "SIMPAN &amp; TERAPKAN KE TV".</div>
+      </div>
+
+      <!-- PENGUMUMAN & RUNNING TEXT -->
+      <section class="card" data-topic="masjid"><h2>Identitas masjid</h2><div class="grid-2"><div>
+            <label for="mosque">Nama Masjid</label>
+            <input id="mosque" type="text" placeholder="Masjid Nurul Himmah">
+          </div>
+          <div>
+            <label for="location">Alamat &amp; Telepon</label>
+            <input id="location" type="text" placeholder="Surabaya, Jawa Timur">
+          </div>
+          </div></section><section class="card" data-topic="tampilan"><h2>Mode &amp; desain TV</h2><div class="grid-2"><div>
+            <label for="displayMode">Mode Utama Layar Tengah</label>
+            <select id="displayMode">
+              <option value="background">Foto Latar Penuh</option>
+              <option value="info">Slide Informasi (Kas, Jumat, Pengumuman)</option>
+              <option value="youtube">Tayangan Video / Live YouTube</option>
+              <option value="video" disabled>Video lokal dari HP</option>
+              <option value="auto">Otomatis Bergantian (Foto ↔ Info ↔ YouTube)</option>
+            </select>
+          </div>
+          <div>
+            <label for="frameStyle">Desain frame TV</label>
+            <select id="frameStyle" disabled onchange="paintFramePreview('frameStyle','localFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option><option value="serambi" disabled>Serambi Nusantara</option></select>
+        <div aria-hidden="true" id="localFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
+            <small id="localFrameHelp" class="cloud-help">Hubungkan ke TV untuk memilih frame.</small>
+          </div>
+          <div>
+            <label for="slideDuration">Durasi Slideshow Foto (detik)</label>
+            <input id="slideDuration" type="number" min="5" value="15">
+          </div>
+          <div>
+            <label for="infoSlideDuration">Durasi Slide Informasi (detik)</label>
+            <input id="infoSlideDuration" type="number" min="5" value="12">
+          </div>
+          </div></section><section class="card" data-topic="salat"><h2>Kolom Jumat</h2><div>
+            <label for="fridayMode">Tampilan Kolom Jumat</label>
+            <select id="fridayMode">
+              <option value="auto">Otomatis "Jumu'ah" saat Jumat</option>
+              <option value="always_jumuah">Selalu "Jumu'ah"</option>
+              <option value="always_dzuhur">Selalu "Dzuhur"</option>
+            </select>
+          </div>
+        </section><div id="fullInfoControls" hidden>
+        <section class="card" data-topic="tampilan"><h2>Tata letak informasi</h2><label for="infoLayout">Ukuran slide informasi</label>
+        <select id="infoLayout"><option value="panel">Panel biasa + jadwal salat</option><option value="fullscreen">Layar penuh + jam kecil</option></select>
+        <p>Pilih Otomatis Bergantian agar informasi layar penuh kembali ke jadwal salat.</p>
+        </section><section class="card" data-topic="kajian"><h2>Daftar jadwal kajian</h2><label for="kajianAgenda">Daftar jadwal kajian (opsional)</label>
+        <textarea id="kajianAgenda" maxlength="2400" rows="5" placeholder="Ahad | Ba'da Subuh | Ustadz ... | Kajian akhlak
+Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
+        <p>Satu baris: hari/tanggal | jam | penceramah | tema. Tanggal YYYY-MM-DD yang lewat disembunyikan.</p>
+        </section></div>
+        <section class="card" data-topic="media"><h2>Tayangan online &amp; latar</h2><label for="youtube">URL Video / Live YouTube</label>
+        <input id="youtube" type="text" placeholder="https://www.youtube.com/watch?v=...">
+        <label for="backgroundUrl">URL Gambar Background Online (Opsional)</label>
+        <input id="backgroundUrl" type="text" placeholder="https://contoh.com/masjid.jpg">
+      </section><section class="card" data-topic="kas"><h2>Laporan kas</h2><div class="grid-2"><div><label for="kasAwal">Saldo Awal Kas (Rp)</label><input id="kasAwal" type="number"></div>
+          <div><label for="kasMasuk">Pemasukan Pekan Ini (Rp)</label><input id="kasMasuk" type="number"></div>
+          <div><label for="kasKeluar">Pengeluaran Pekan Ini (Rp)</label><input id="kasKeluar" type="number"></div>
+          <div><label for="kasNote">Keterangan Kas</label><input id="kasNote" type="text"></div>
+          </div></section><section class="card" data-topic="jumat"><h2>Petugas Jumat</h2><div class="grid-2"><div><label for="jumatKhatib">Khatib Jumat</label><input id="jumatKhatib" type="text"></div>
+          <div><label for="jumatImam">Imam Jumat</label><input id="jumatImam" type="text"></div>
+          <div><label for="jumatMuadzin">Muadzin / Bilal</label><input id="jumatMuadzin" type="text"></div>
+          <div><label for="jumatTema">Tema Khutbah</label><input id="jumatTema" type="text"></div>
+        </div></section><section class="card" data-topic="pengumuman"><h2>Pengumuman &amp; teks berjalan</h2><label for="announcement">Pengumuman Masjid</label>
+        <textarea id="announcement"></textarea>
+        <label for="message">Running Text (Teks Berjalan Bawah)</label>
+        <textarea id="message"></textarea>
+
+        </section><section class="card" data-topic="agenda"><h2>Agenda &amp; laporan kegiatan</h2><label for="report">Laporan Kegiatan / Agenda</label>
+        <textarea id="report"></textarea>
+        </section><section class="action-dock" data-actions="true"><div class="btn-row">
+          <button type="button" class="gold" style="flex:1;padding:13px;font-size:1rem;" onclick="saveAllConfig()">💾 SIMPAN &amp; TERAPKAN KE TV</button>
+          <button type="button" class="secondary" onclick="sendAction('reload')">🔄 Refresh Layar TV</button>
+        </div>
+        <div id="saveStatus" class="status-box">Siap menyimpan pengaturan.</div>
+      </section><div id="signageCard" hidden><div id="signageFields" hidden>
+      <section class="card" data-topic="kas"><h2>Rincian laporan keuangan</h2>
       <p>Opsional. Isi sesuai pembukuan dan cocokkan rincian dengan total pemasukan/pengeluaran di atas.</p>
       <div class="grid-2"><div><label for="kasPeriode">Periode laporan</label><input id="kasPeriode" maxlength="100" placeholder="Contoh: 1–7 Januari 2027"></div>
 <div><label for="kasRincianMasuk">Rincian pemasukan (nominal per baris)</label><textarea id="kasRincianMasuk" maxlength="1200" rows="3" placeholder="Contoh: Infak Jumat — Rp ..."></textarea></div>
 <div><label for="kasRincianKeluar">Rincian pengeluaran (nominal per baris)</label><textarea id="kasRincianKeluar" maxlength="1200" rows="3" placeholder="Contoh: Kebersihan — Rp ..."></textarea></div></div>
-      <h2>Donasi Masjid</h2>
+      </section><section class="card" data-topic="donasi"><h2>Donasi Masjid</h2>
       <p>Gunakan rekening resmi masjid. Slide hanya tampil bila rekening atau QRIS diisi.</p>
       <div class="grid-2"><div><label for="donasiRekening">Rekening donasi resmi masjid</label><textarea id="donasiRekening" maxlength="1000" rows="3" placeholder="Bank, nomor rekening dan nama pemilik"></textarea></div>
 <div><label for="donasiNote">Keterangan donasi</label><textarea id="donasiNote" maxlength="500" rows="3" placeholder="Keterangan penggunaan dana atau kontak pengurus"></textarea></div></div>
@@ -621,72 +739,18 @@
       <button id="donasiQrRemove" type="button" class="btn-secondary">Hapus QRIS</button>
       <p id="donasiQrStatus">Unggah QRIS resmi masjid melalui Wi-Fi lokal, lalu simpan. Uji pindai sebelum ditampilkan ke jamaah.</p>
 
-      <h2>Nasihat / Pesan Jamaah</h2>
+      </section><section class="card" data-topic="nasihat"><h2>Nasihat / Pesan Jamaah</h2>
       <div class="grid-2"><div><label for="nasihatJudul">Judul nasihat</label><input id="nasihatJudul" maxlength="160" placeholder="Contoh: Mari makmurkan masjid"></div>
 <div><label for="nasihatIsi">Isi nasihat / ayat / hadis</label><textarea id="nasihatIsi" maxlength="2000" rows="3" placeholder="Masukkan teks yang telah diperiksa pengurus"></textarea></div>
 <div><label for="nasihatSumber">Sumber nasihat (opsional)</label><input id="nasihatSumber" maxlength="200" placeholder="Contoh: referensi ayat atau hadis"></div></div>
       <p>Slide donasi dan nasihat ikut bergantian dalam mode Slide Informasi atau Otomatis. Kosongkan untuk menyembunyikan.</p>
-    </div></div>
-      <!-- PENGAJIAN & PENCERAMAH -->
-      <div class="card">
-        <h2>Jadwal Pengajian & Foto Penceramah</h2>
-        <div class="grid-2">
-          <div><label for="pengajianTanggal">Tanggal Pengajian</label><input id="pengajianTanggal" type="date" /></div>
-          <div><label for="pengajianJam">Jam Pengajian</label><input id="pengajianJam" type="text" placeholder="Ba'da Maghrib / 19.30 WIB" /></div>
-          <div><label for="pengajianPenceramah">Nama Penceramah</label><input id="pengajianPenceramah" type="text" placeholder="Ustadz ..." /></div>
-          <div><label for="pengajianTema">Tema Pengajian</label><input id="pengajianTema" type="text" placeholder="Keutamaan Menuntut Ilmu" /></div>
-        </div>
-        <label for="fotoFile">Foto Penceramah</label>
-        <div id="fotoPreview" class="preview-box foto">Belum ada foto</div>
-        <input id="fotoFile" type="file" accept="image/*" onchange="pickFoto()" />
-        <div class="btn-row">
-          <button type="button" class="danger" onclick="removeFoto()">🗑️ Hapus Foto Penceramah</button>
-        </div>
-        <div id="fotoStatus" class="status-box">Slide tampil di mode "Slide Informasi" / "Otomatis" dan hilang sendiri setelah tanggalnya lewat. Tekan "SIMPAN & TERAPKAN KE TV" di bagian bawah.</div>
+    </section></div></div>
       </div>
-
-      <!-- BARANG KETINGGALAN -->
-      <div class="card">
-        <h2>Pengumuman Barang Ketinggalan</h2>
-        <label for="barangTinggal">Daftar Barang (satu barang per baris)</label>
-        <textarea id="barangTinggal" placeholder="Dompet hitam di saf depan&#10;Kunci motor Honda&#10;Mukena warna putih"></textarea>
-        <label for="barangInfo">Info Pengambilan (opsional)</label>
-        <input id="barangInfo" type="text" placeholder="Silakan ambil di sekretariat / hubungi pengurus" />
-        <div class="status-box">Kosongkan daftar barang untuk menyembunyikan slide ini. Tekan "SIMPAN & TERAPKAN KE TV" di bagian bawah.</div>
-      </div>
-
-      <!-- BARANG KEHILANGAN -->
-      <div class="card">
-        <h2>Pengumuman Barang Kehilangan</h2>
-        <label for="kehilanganList">Daftar Barang yang Dicari (satu barang per baris)</label>
-        <textarea id="kehilanganList" placeholder="Dompet coklat, hilang sekitar waktu Isya&#10;Kunci mobil Avanza"></textarea>
-        <label for="kehilanganInfo">Kontak Pemilik / Pengurus (opsional)</label>
-        <input id="kehilanganInfo" type="text" placeholder="Hubungi Bapak ... 08xx-xxxx-xxxx" />
-        <div class="status-box">Berbeda dengan "Barang Ketinggalan" (barang yang ditemukan pengurus). Kosongkan daftar untuk menyembunyikan slide ini, lalu tekan "SIMPAN & TERAPKAN KE TV".</div>
-      </div>
-
-      <!-- PENGUMUMAN & RUNNING TEXT -->
-      <div class="card">
-        <h2>6. Pengumuman, Laporan & Teks Berjalan</h2>
-        <label for="announcement">Pengumuman Masjid</label>
-        <textarea id="announcement"></textarea>
-        <label for="report">Laporan Kegiatan / Agenda</label>
-        <textarea id="report"></textarea>
-        <label for="message">Running Text (Teks Berjalan Bawah)</label>
-        <textarea id="message"></textarea>
-
-        <div class="btn-row">
-          <button type="button" class="gold" style="flex:1;padding:13px;font-size:1rem;" onclick="saveAllConfig()">💾 SIMPAN & TERAPKAN KE TV</button>
-          <button type="button" class="secondary" onclick="sendAction('reload')">🔄 Refresh Layar TV</button>
-        </div>
-        <div id="saveStatus" class="status-box">Siap menyimpan pengaturan.</div>
-      </div>
-    </div>
   </section>
   </div>
 
-  <script>
-    const KEY_URL = 'smartmasjid.remote.url';
+
+<script>const KEY_URL = 'smartmasjid.remote.url';
     const KEY_PIN = 'smartmasjid.remote.pin';
     const el = (id) => document.getElementById(id);
 
@@ -1678,6 +1742,57 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     if(cloudSession) { setCloudStatus('checking'); setMode('online'); }
     else if(!nativeCloud && location.protocol==='http:' && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname) && pinInp.value) pairDevice({allowCloud:false});
   </script>
+<script>
+/* Navigation is a presentation layer; it never changes credentials or sends settings. */
+(() => {
+  if (!document.body || !document.querySelectorAll || typeof MutationObserver !== 'function') return;
+  const topics = {home:'Menu utama',koneksi:'Koneksi TV',tampilan:'Tampilan TV',salat:'Jadwal salat',pengumuman:'Pengumuman',kajian:'Pengajian',kas:'Laporan kas',donasi:'Donasi / QRIS',jumat:'Petugas Jumat',agenda:'Agenda & laporan',nasihat:'Nasihat jamaah',media:'Foto & video',barang:'Barang hilang / tertinggal',masjid:'Identitas masjid'};
+  let topic='home', queued=false;
+  const by=id=>document.getElementById(id), body=document.body;
+  const activeOnline=()=>!by('onlinePanel').hidden;
+  const ready=()=>activeOnline()?!by('cloudEditor').hidden:localLoaded&&by('connBadge').classList.contains('connected');
+  function refresh() {
+    const online=activeOnline(), loaded=ready(), prefix=online?'c_':'';
+    body.dataset.currentTopic=topic;body.dataset.ready=String(loaded);
+    document.querySelectorAll('[data-topic]').forEach(n=>n.classList.toggle('topic-off',n.dataset.topic!==topic));
+    by('editorTop').hidden=topic==='home';
+    by('editorTitle').textContent=topics[topic]||topics.home;
+    by('editorHint').textContent=online?'Menggunakan koneksi internet':'Menggunakan Wi-Fi lokal';
+    const badge=by(online?'cloudConnBadge':'connBadge');
+    by('dashConnection').textContent=online?by('cloudTV').textContent:badge.classList.contains('connected')?'Wi-Fi terhubung':'Wi-Fi belum terhubung';
+    const value=id=>by(prefix+id)?.value||'';
+    by('dashMosque').textContent=loaded?(value('mosque')||by('cloudMosque').textContent||'Jam Masjid'):'Hubungkan TV Anda';
+    by('dashLocation').textContent=loaded?(value('location')||'TV masjid terpilih'):'Pilih Wi-Fi lokal atau internet untuk mengelola TV.';
+    by('dashFrame').textContent=loaded?(by(prefix+'frameStyle').selectedOptions[0]?.textContent||'Desain TV'):'Pratinjau desain';
+    by('dashMode').textContent=loaded?({background:'Jam & jadwal',info:'Slide informasi',youtube:'YouTube / live',video:'Video lokal',auto:'Otomatis bergantian'}[value('displayMode')]||'Jam & jadwal'):'—';
+    by('dashLayout').textContent=loaded?(value('infoLayout')==='fullscreen'?'Slide layar penuh':'Panel informasi'):'Bukan siaran langsung';
+    const panel=by(online?'onlinePanel':'localPanel');
+    const available=[...panel.querySelectorAll('[data-topic]')].some(n=>n.dataset.topic===topic&&!n.closest('[hidden]')&&(loaded||topic==='koneksi'));
+    const empty=topic!=='home'&&topic!=='koneksi'&&!available;
+    by('topicUnavailable').hidden=!empty;
+    by('unavailableText').textContent=loaded?'Fitur ini memerlukan versi TV terbaru atau Wi-Fi lokal.':'Hubungkan dan muat data TV terlebih dahulu agar pengaturan lama tidak tertimpa.';
+    // Never show the online save dock before a state snapshot is loaded.
+    document.querySelectorAll('.action-dock').forEach(n=>n.classList.toggle('topic-off',topic==='home'||topic==='koneksi'||empty||!loaded));
+  }
+  function schedule(){if(!queued){queued=true;setTimeout(()=>{queued=false;refresh()},0)}}
+  function open(name){
+    if(!Object.hasOwn(topics,name))return;
+    topic=name;refresh();window.scrollTo({top:0,behavior:'auto'});
+  }
+  document.addEventListener('click',e=>{
+    const nav=e.target.closest('[data-open-topic],[data-go-local]');
+    if(nav){if(nav.dataset.goLocal){setMode('local');open(nav.dataset.goLocal)}else open(nav.dataset.openTopic)}
+    else if(e.target.closest('#localTab,#onlineTab'))schedule();
+  });
+  document.addEventListener('input',e=>{if(['mosque','location','displayMode','frameStyle','infoLayout','c_mosque','c_location','c_displayMode','c_frameStyle','c_infoLayout'].includes(e.target.id))schedule()});
+  // Only watch transport/status nodes, not the dashboard itself.
+  const observer=new MutationObserver(schedule);
+  for(const id of ['connBadge','cloudConnBadge','cloudTV','localPanel','onlinePanel','cloudEditor','cloudExtended','c_signageFields','c_fullInfoControls','fullInfoControls','signageFields','videoCard','saveStatus','cloudDelivery','pairStatus','cloudMosque']){
+    const node=by(id);if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden','class'],childList:true,characterData:true,subtree:true});
+  }
+  refresh();
+})();
+
+</script>
 </body>
 </html>
-

@@ -200,7 +200,16 @@
 .frame-thumb-classic .thumb-prayers i {border-radius:0;border-color:#ffffff35;}
 .frame-thumb-classic .thumb-prayers i:nth-child(3) {background:#3375a9;}
 .frame-thumb-classic .thumb-ticker {left:25%;right:0;bottom:0;height:9%;background:#101820;border-radius:0;opacity:1;}
-  </style>
+  
+    .donasi-qr-preview{width:min(100%,210px);height:210px;display:grid;place-items:center;background:#fff;border-radius:12px;color:#183c3c;margin:10px 0;overflow:hidden}
+    .donasi-qr-preview img{width:100%;height:100%;object-fit:contain}
+    .frame-thumb-serambi{background:linear-gradient(140deg,#f6f0df,#cfded7);--mini:#174c4a;--minia:#d8ae60;color:#163f40}
+    .frame-thumb-serambi .thumb-header{background:#174c4a;color:white}
+    .frame-thumb-serambi .thumb-analog{display:none}
+    .frame-thumb-serambi .thumb-prayers{left:auto;right:4%;top:26%;bottom:15%;height:auto;width:26%;grid-template-columns:1fr;grid-template-rows:repeat(6,1fr)}
+    .frame-thumb-serambi .thumb-clock{left:4%;right:36%;color:#174c4a}
+    .frame-thumb-serambi .thumb-ticker{background:#174c4a;opacity:1}
+</style>
 </head>
 <body>
   <div class="container">
@@ -233,7 +242,7 @@
         <label for="c_message">Teks berjalan</label><textarea id="c_message" maxlength="2000"></textarea>
         <label for="c_report">Laporan / informasi</label><textarea id="c_report" maxlength="6000" rows="4"></textarea>
         <label for="c_frameStyle">Desain frame TV</label>
-        <select id="c_frameStyle" disabled onchange="paintFramePreview('c_frameStyle','cloudFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option></select>
+        <select id="c_frameStyle" disabled onchange="paintFramePreview('c_frameStyle','cloudFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option><option value="serambi" disabled>Serambi Nusantara</option></select>
         <div aria-hidden="true" id="cloudFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
         <small id="c_frameHelp" class="cloud-help">Menunggu dukungan frame dari TV.</small>
         <label for="c_displayMode">Mode layar</label>
@@ -261,6 +270,22 @@
           <div><label for="c_kasKeluar">Pengeluaran Pekan Ini (Rp)</label><input id="c_kasKeluar" type="number"></div>
           <div><label for="c_kasNote">Keterangan Kas</label><input id="c_kasNote" maxlength="6000"></div>
         </div>
+<div id="c_signageFields" hidden>
+      <h2>Rincian laporan keuangan</h2>
+      <p>Opsional. Isi sesuai pembukuan dan cocokkan rincian dengan total pemasukan/pengeluaran di atas.</p>
+      <div class="grid-2"><div><label for="c_kasPeriode">Periode laporan</label><input id="c_kasPeriode" maxlength="100" placeholder="Contoh: 1–7 Januari 2027"></div>
+<div><label for="c_kasRincianMasuk">Rincian pemasukan (nominal per baris)</label><textarea id="c_kasRincianMasuk" maxlength="1200" rows="3" placeholder="Contoh: Infak Jumat — Rp ..."></textarea></div>
+<div><label for="c_kasRincianKeluar">Rincian pengeluaran (nominal per baris)</label><textarea id="c_kasRincianKeluar" maxlength="1200" rows="3" placeholder="Contoh: Kebersihan — Rp ..."></textarea></div></div>
+      <h2>Donasi Masjid</h2>
+      <p>Gunakan rekening resmi masjid. Slide hanya tampil bila rekening atau QRIS diisi.</p>
+      <div class="grid-2"><div><label for="c_donasiRekening">Rekening donasi resmi masjid</label><textarea id="c_donasiRekening" maxlength="1000" rows="3" placeholder="Bank, nomor rekening dan nama pemilik"></textarea></div>
+<div><label for="c_donasiNote">Keterangan donasi</label><textarea id="c_donasiNote" maxlength="500" rows="3" placeholder="Keterangan penggunaan dana atau kontak pengurus"></textarea></div></div><p>Gambar QRIS hanya dapat diunggah atau dihapus melalui Wi-Fi lokal.</p>
+      <h2>Nasihat / Pesan Jamaah</h2>
+      <div class="grid-2"><div><label for="c_nasihatJudul">Judul nasihat</label><input id="c_nasihatJudul" maxlength="160" placeholder="Contoh: Mari makmurkan masjid"></div>
+<div><label for="c_nasihatIsi">Isi nasihat / ayat / hadis</label><textarea id="c_nasihatIsi" maxlength="2000" rows="3" placeholder="Masukkan teks yang telah diperiksa pengurus"></textarea></div>
+<div><label for="c_nasihatSumber">Sumber nasihat (opsional)</label><input id="c_nasihatSumber" maxlength="200" placeholder="Contoh: referensi ayat atau hadis"></div></div>
+      <p>Slide donasi dan nasihat ikut bergantian dalam mode Slide Informasi atau Otomatis. Kosongkan untuk menyembunyikan.</p>
+    </div>
 <h2>Wilayah & Jadwal Waktu Salat</h2>
         <div class="grid-2">
           <div>
@@ -429,7 +454,7 @@
           </div>
           <div>
             <label for="frameStyle">Desain frame TV</label>
-            <select id="frameStyle" disabled onchange="paintFramePreview('frameStyle','localFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option></select>
+            <select id="frameStyle" disabled onchange="paintFramePreview('frameStyle','localFramePreview')"><option value="modern">Modern Hijau</option><option value="panorama">Panorama Terang</option><option value="left">Panel Kiri</option><option value="right">Panel Kanan</option><option value="heritage">Analog Klasik</option><option value="digital">Digital Besar</option><option value="classic" disabled>Biru Asli</option><option value="serambi" disabled>Serambi Nusantara</option></select>
         <div aria-hidden="true" id="localFramePreview" class="remote-frame-preview frame-thumb frame-thumb-modern"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></div>
             <small id="localFrameHelp" class="cloud-help">Hubungkan ke TV untuk memilih frame.</small>
           </div>
@@ -564,6 +589,28 @@
         </div>
       </div>
 
+      <div class="card" id="signageCard" hidden><div id="signageFields" hidden>
+      <h2>Rincian laporan keuangan</h2>
+      <p>Opsional. Isi sesuai pembukuan dan cocokkan rincian dengan total pemasukan/pengeluaran di atas.</p>
+      <div class="grid-2"><div><label for="kasPeriode">Periode laporan</label><input id="kasPeriode" maxlength="100" placeholder="Contoh: 1–7 Januari 2027"></div>
+<div><label for="kasRincianMasuk">Rincian pemasukan (nominal per baris)</label><textarea id="kasRincianMasuk" maxlength="1200" rows="3" placeholder="Contoh: Infak Jumat — Rp ..."></textarea></div>
+<div><label for="kasRincianKeluar">Rincian pengeluaran (nominal per baris)</label><textarea id="kasRincianKeluar" maxlength="1200" rows="3" placeholder="Contoh: Kebersihan — Rp ..."></textarea></div></div>
+      <h2>Donasi Masjid</h2>
+      <p>Gunakan rekening resmi masjid. Slide hanya tampil bila rekening atau QRIS diisi.</p>
+      <div class="grid-2"><div><label for="donasiRekening">Rekening donasi resmi masjid</label><textarea id="donasiRekening" maxlength="1000" rows="3" placeholder="Bank, nomor rekening dan nama pemilik"></textarea></div>
+<div><label for="donasiNote">Keterangan donasi</label><textarea id="donasiNote" maxlength="500" rows="3" placeholder="Keterangan penggunaan dana atau kontak pengurus"></textarea></div></div>
+      <label for="donasiQrFile">QRIS resmi masjid (PNG/JPEG/WebP, maks. 400 KB)</label>
+      <div id="donasiQrPreview" class="donasi-qr-preview">Belum ada QRIS</div>
+      <input id="donasiQrFile" type="file" accept="image/png,image/jpeg,image/webp">
+      <button id="donasiQrRemove" type="button" class="btn-secondary">Hapus QRIS</button>
+      <p id="donasiQrStatus">Unggah QRIS resmi masjid melalui Wi-Fi lokal, lalu simpan. Uji pindai sebelum ditampilkan ke jamaah.</p>
+
+      <h2>Nasihat / Pesan Jamaah</h2>
+      <div class="grid-2"><div><label for="nasihatJudul">Judul nasihat</label><input id="nasihatJudul" maxlength="160" placeholder="Contoh: Mari makmurkan masjid"></div>
+<div><label for="nasihatIsi">Isi nasihat / ayat / hadis</label><textarea id="nasihatIsi" maxlength="2000" rows="3" placeholder="Masukkan teks yang telah diperiksa pengurus"></textarea></div>
+<div><label for="nasihatSumber">Sumber nasihat (opsional)</label><input id="nasihatSumber" maxlength="200" placeholder="Contoh: referensi ayat atau hadis"></div></div>
+      <p>Slide donasi dan nasihat ikut bergantian dalam mode Slide Informasi atau Otomatis. Kosongkan untuk menyembunyikan.</p>
+    </div></div>
       <!-- PENGAJIAN & PENCERAMAH -->
       <div class="card">
         <h2>Jadwal Pengajian & Foto Penceramah</h2>
@@ -791,7 +838,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       localScanBusy=false;
     }
 
-    const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic'];
+    const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic', 'serambi'];
     const supportedFrame = value => frameStyles.includes(value);
     function paintFramePreview(input,preview) {
       const value=el(input).value;
@@ -803,7 +850,61 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       if (frame?.querySelector) frame.querySelector('option[value="classic"]').disabled = !supported;
       if (mode?.querySelector) mode.querySelector('option[value="video"]').disabled = !supported;
     }
+    const signageFields = ["kasPeriode", "kasRincianMasuk", "kasRincianKeluar", "donasiRekening", "donasiNote", "nasihatJudul", "nasihatIsi", "nasihatSumber"];
+    let localSignage = false, pendingDonationQr, currentDonationQr = '', donationReading = false;
+  const donationQrValid = v => typeof v === 'string' && v.length <= 550000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+  function readDonationQr(file) {
+    return new Promise((resolve,reject) => {
+      if (!file || file.size > 400 * 1024 || !['image/png','image/jpeg','image/webp'].includes(file.type)) {
+        reject(new Error('Pilih PNG/JPEG/WebP maksimal 400 KB.')); return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca QRIS.'));
+      reader.onload = () => {
+        const value = reader.result;
+        if (!donationQrValid(value)) { reject(new Error('Format gambar tidak valid.')); return; }
+        const img = new Image();
+        img.onload = () => img.width > 0 && img.height > 0 && img.width <= 4096 && img.height <= 4096
+          ? resolve(value) : reject(new Error('Ukuran gambar maksimal 4096 piksel.'));
+        img.onerror = () => reject(new Error('Gambar tidak dapat dibuka.'));
+        img.src = value;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function showDonationQr(value) {
+    const box = el('donasiQrPreview');
+    box.textContent = 'Belum ada QRIS';
+    if (donationQrValid(value)) {
+      const img = document.createElement('img'); img.src = value; img.alt = 'QRIS donasi masjid';
+      box.textContent = ""; box.appendChild(img);
+    }
+  }
+
+    el('donasiQrFile').addEventListener('change', async () => {
+      if (donationReading) return;
+      donationReading = true;
+      try {
+        pendingDonationQr = await readDonationQr(el('donasiQrFile').files[0]);
+        showDonationQr(pendingDonationQr);
+        el('donasiQrStatus').textContent = 'QRIS siap. Tekan Simpan & Terapkan.';
+      } catch (err) { el('donasiQrStatus').textContent = err.message; }
+      finally { donationReading = false; }
+    });
+    el('donasiQrRemove').addEventListener('click', () => {
+      if (donationReading) return;
+      pendingDonationQr = ''; el('donasiQrFile').value = ''; showDonationQr('');
+      el('donasiQrStatus').textContent = 'QRIS akan dihapus saat disimpan.';
+    });
     function fillConfigForm(cfg) {
+      localSignage = cfg.signageVersion === 1;
+      el('signageCard').hidden = !localSignage;
+      el('signageFields').hidden = !localSignage;
+      el('frameStyle').querySelector('option[value="serambi"]').disabled = !localSignage;
+      signageFields.forEach(key => { el(key).value = cfg[key] || ''; });
+      currentDonationQr = cfg.donasiQr || '';
+      pendingDonationQr = undefined; showDonationQr(currentDonationQr);
+      el('donasiQrFile').value = '';
       const mediaSupported=cfg.videoVersion===1;
       enableVideoFeatures('',mediaSupported);
       el('videoCard').hidden=!mediaSupported;
@@ -944,6 +1045,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
 
     async function loadAllConfig() {
       const base = getBaseUrl();
+      if (donationReading) { el('donasiQrStatus').textContent = 'Tunggu hingga QRIS selesai dibaca.'; return; }
       if (!base) { el('pairStatus').textContent = 'Masukkan alamat IP TV yang benar terlebih dahulu.'; return; }
       try {
         const res = await fetch(base + '/api/config?t=' + Date.now(), { headers: headers() });
@@ -1003,6 +1105,10 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       // Logo & foto hanya dikirim jika diubah, agar tidak menimpa data yang sudah ada di TV
       if (pendingLogo !== undefined) payload.logo = pendingLogo;
       if (pendingFoto !== undefined) payload.pengajianFoto = pendingFoto;
+      if (localSignage) {
+        signageFields.forEach(key => { payload[key] = el(key).value.trim(); });
+        if (pendingDonationQr !== undefined) payload.donasiQr = pendingDonationQr;
+      }
 
       try {
         const res = await fetch(base + '/api/config', {
@@ -1016,6 +1122,8 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         if (pendingFoto !== undefined) currentFoto = pendingFoto;
         pendingLogo = undefined;
         pendingFoto = undefined;
+        if (pendingDonationQr !== undefined) currentDonationQr = pendingDonationQr;
+        pendingDonationQr = undefined; showDonationQr(currentDonationQr);
         updatePreviews();
         el('saveStatus').textContent = 'Berhasil disimpan! Layar TV Masjid otomatis diperbarui.';
       } catch (err) {
@@ -1224,7 +1332,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     let pairingCloud=false;
     const legacyCloudFields = ['frameStyle','announcement','message','report','displayMode','jumatKhatib','jumatImam','jumatMuadzin','jumatTema','pengajianTanggal','pengajianJam','pengajianPenceramah','pengajianTema'];
     const extendedFields=['mosque','location','slideDuration','infoSlideDuration','fridayMode','youtube','backgroundUrl','scheduleMode',
-      'latitude','longitude','timezone','hijriOffset','times','iq','offsets','kasAwal','kasMasuk','kasKeluar','kasNote','barangTinggal','barangInfo','kehilanganList','kehilanganInfo'];
+      'latitude','longitude','timezone','hijriOffset','times','iq','offsets','kasAwal','kasMasuk','kasKeluar','kasNote','barangTinggal','barangInfo','kehilanganList','kehilanganInfo',...signageFields];
     const numericCloud=new Set(['slideDuration','infoSlideDuration','latitude','longitude','timezone','hijriOffset','kasAwal','kasMasuk','kasKeluar']);
     const arrayCloud={times:'t',iq:'iq',offsets:'off'};
     const cloudFields=[...legacyCloudFields,...extendedFields];
@@ -1248,6 +1356,9 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     function setCloudControls(data,busy=false) {
       const config=data.config||{};
       const full=config.configVersion===2;
+      const signage = full && config.signageVersion===1;
+      el('c_signageFields').hidden=!signage;
+      el('c_frameStyle').querySelector('option[value="serambi"]').disabled=!signage;
       el('cloudExtended').hidden=!full;
       el('cloudCapability').hidden=full;
       el('cloudReload').hidden=!full||!Object.hasOwn(config,'refreshNonce');
@@ -1256,6 +1367,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
         input.disabled=busy||!!data.pending||
           (key==='frameStyle'&&!supportedFrame(config.frameStyle))||
           (extendedFields.includes(key)&&(!full||!Object.hasOwn(config,key)))||
+          (signageFields.includes(key)&&!signage)||
           (key==='iq'&&i===1);
       }));
       el('c_cityPreset').disabled=busy||!!data.pending||!full;

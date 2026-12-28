@@ -155,3 +155,29 @@ test('extended online settings: typed allowlist, array conflict, old TV compatib
   await call('/tv/sync',tv,{config:{...config,...patch},ack:queued.id});
   state=await call('/remote/state',remote);assert.equal(state.pending,null);assert.equal(state.config.kasMasuk,250);assert.deepEqual(state.config.times,patch.times);
 });
+
+test('Serambi signage is opt-in, text updates queue and QR image never leaves TV',async()=>{
+  const {call,tv,remote}=fixture();
+  const old={configVersion:2,videoVersion:1,frameStyle:'classic',mosque:'Masjid Uji'};
+  await call('/tv/sync',tv,{config:old});
+  assert.equal((await call('/remote/update',remote,{base:{frameStyle:'classic'},patch:{frameStyle:'serambi'}})).status,409);
+  assert.equal((await call('/remote/update',remote,{base:{nasihatIsi:''},patch:{nasihatIsi:'Pesan'}})).status,409);
+  const config={...old,signageVersion:1,kasPeriode:'Januari',donasiRekening:'',nasihatIsi:'',donasiQr:'data:image/png;base64,AAAA'};
+  await call('/tv/sync',tv,{config});
+  let state=await call('/remote/state',remote);
+  assert.equal(state.config.signageVersion,1);
+  assert.equal(state.config.kasPeriode,'Januari');
+  assert.equal(Object.hasOwn(state.config,'donasiQr'),false);
+  assert.equal((await call('/remote/update',remote,{base:{donasiQr:''},patch:{donasiQr:'data:image/png;base64,AAAA'}})).status,400);
+  const patch={frameStyle:'serambi',donasiRekening:'Rekening pengurus',nasihatIsi:'Pesan jamaah'};
+  const queued=await call('/remote/update',remote,{base:{frameStyle:'classic',donasiRekening:'',nasihatIsi:''},patch});
+  assert.equal(queued.status,202);
+  assert.deepEqual((await call('/tv/sync',tv,{config})).pending.patch,patch);
+  assert.equal((await call('/tv/sync',tv,{config:old})).pending,null);
+  await call('/tv/sync',tv,{config:{...config,...patch},ack:queued.id});
+  state=await call('/remote/state',remote);
+  assert.equal(state.config.frameStyle,'serambi');
+  assert.equal(state.config.nasihatIsi,'Pesan jamaah');
+  assert.equal(state.pending,null);
+  assert.equal((await call('/remote/update',remote,{base:{nasihatIsi:'Pesan jamaah'},patch:{nasihatIsi:'x'.repeat(2001)}})).status,400);
+});

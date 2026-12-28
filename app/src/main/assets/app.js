@@ -22,6 +22,15 @@
     kasAwal: 12500000,
     kasMasuk: 2350000,
     kasKeluar: 850000,
+    kasPeriode: '',
+    kasRincianMasuk: '',
+    kasRincianKeluar: '',
+    donasiRekening: '',
+    donasiNote: '',
+    nasihatJudul: '',
+    nasihatIsi: '',
+    nasihatSumber: '',
+    donasiQr: '',
     kasNote: 'Infaq Jumat & Kotak Amal Masjid',
     jumatKhatib: 'Ustadz H. Ahmad Fauzi, Lc.',
     jumatImam: 'Ustadz Muhammad Ridwan',
@@ -49,7 +58,7 @@
     updatedAt: 0
   };
 
-  const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic'];
+  const frameStyles = ['modern', 'panorama', 'left', 'right', 'heritage', 'digital', 'classic', 'serambi'];
   const safeFrame = value => frameStyles.includes(value) ? value : 'classic';
 
   const getSettings = () => {
@@ -85,6 +94,37 @@
   // Perubahan logo / foto penceramah yang belum disimpan (undefined = tidak diubah, '' = dihapus)
   let pendingLogo;
   let pendingFoto;
+  let pendingDonationQr;
+  let donationReading = false;
+  const donationQrValid = v => typeof v === 'string' && v.length <= 550000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+  function readDonationQr(file) {
+    return new Promise((resolve,reject) => {
+      if (!file || file.size > 400 * 1024 || !['image/png','image/jpeg','image/webp'].includes(file.type)) {
+        reject(new Error('Pilih PNG/JPEG/WebP maksimal 400 KB.')); return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca QRIS.'));
+      reader.onload = () => {
+        const value = reader.result;
+        if (!donationQrValid(value)) { reject(new Error('Format gambar tidak valid.')); return; }
+        const img = new Image();
+        img.onload = () => img.width > 0 && img.height > 0 && img.width <= 4096 && img.height <= 4096
+          ? resolve(value) : reject(new Error('Ukuran gambar maksimal 4096 piksel.'));
+        img.onerror = () => reject(new Error('Gambar tidak dapat dibuka.'));
+        img.src = value;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function showDonationQr(value) {
+    const box = el('donasiQrPreview');
+    box.textContent = 'Belum ada QRIS';
+    if (donationQrValid(value)) {
+      const img = document.createElement('img'); img.src = value; img.alt = 'QRIS donasi masjid';
+      box.textContent = ""; box.appendChild(img);
+    }
+  }
+
 
   function fileToDataUrl(file, maxSize, mime, quality) {
     return new Promise((resolve, reject) => {
@@ -177,11 +217,13 @@
           cfg = { ...cfg, ...json.config };
           lastSyncedUpdatedAt = cfg.updatedAt || Date.now();
           localStorage.setItem(KEY, JSON.stringify(cfg));
+          return true;
         }
       }
     } catch (e) {
       console.warn('Sync ke server lokal dilewati:', e);
     }
+    return false;
   }
 
   window.syncFromServer = async function(force = false) {
@@ -491,7 +533,23 @@
     const slides = [];
     const saldoAkhir = (Number(cfg.kasAwal) || 0) + (Number(cfg.kasMasuk) || 0) - (Number(cfg.kasKeluar) || 0);
 
-    slides.push({
+    if (cfg.frameStyle === 'serambi' || cfg.kasPeriode || cfg.kasRincianMasuk || cfg.kasRincianKeluar) {
+      const lines = v => esc(v || '').split('\n').filter(x => x.trim()).map(x => '<li>'+x+'</li>').join('');
+      slides.push({badge: 'LAPORAN KEUANGAN MASJID', html: `
+        <div class="laporan-periode">${esc(cfg.kasPeriode || 'Ringkasan kas')}</div>
+        <div class="laporan-ringkas">
+          <div><small>Saldo awal</small><strong>${rupiah(cfg.kasAwal)}</strong></div>
+          <div><small>Pemasukan</small><strong>+ ${rupiah(cfg.kasMasuk)}</strong></div>
+          <div><small>Pengeluaran</small><strong>− ${rupiah(cfg.kasKeluar)}</strong></div>
+          <div class="laporan-saldo"><small>Saldo akhir</small><strong>${rupiah(saldoAkhir)}</strong></div>
+        </div>
+        ${cfg.kasRincianMasuk || cfg.kasRincianKeluar ? `<div class="laporan-rincian">
+          <section><h3>Rincian pemasukan</h3><ul>${lines(cfg.kasRincianMasuk) || '<li>—</li>'}</ul></section>
+          <section><h3>Rincian pengeluaran</h3><ul>${lines(cfg.kasRincianKeluar) || '<li>—</li>'}</ul></section>
+        </div>` : ''}
+        ${cfg.kasNote ? `<p class="laporan-catatan">${esc(cfg.kasNote)}</p>` : ''}`
+      });
+    } else slides.push({
       badge: 'LAPORAN KEUANGAN / KAS MASJID',
       html: `
         <div class="kas-grid">
@@ -503,6 +561,26 @@
         ${cfg.kasNote ? `<p style="margin-top:14px;font-size:0.8em;color:#d6e9ff;">Keterangan: ${esc(cfg.kasNote)}</p>` : ''}
       `
     });
+
+    const hasQr = donationQrValid(cfg.donasiQr);
+    if (hasQr || String(cfg.donasiRekening || '').trim()) {
+      slides.push({badge:'DONASI MASJID', html:`
+        <div class="donation-slide ${hasQr ? 'with-qr' : ''}">
+          ${hasQr ? `<div class="donation-image"><img src="${esc(cfg.donasiQr)}" alt="QRIS donasi resmi masjid"></div>` : ''}
+          <div class="donation-details"><h2>Berbagi untuk kemakmuran masjid</h2>
+          ${hasQr ? '<p>Pindai QRIS dan periksa nama penerima.</p>' : ''}
+          ${cfg.donasiRekening ? `<div class="donation-bank"><small>Rekening resmi</small><div>${esc(cfg.donasiRekening)}</div></div>` : ''}
+          ${cfg.donasiNote ? `<p>${esc(cfg.donasiNote)}</p>` : ''}</div>
+        </div>`});
+    }
+    if (String(cfg.nasihatIsi || '').trim()) {
+      slides.push({badge:'PESAN UNTUK JAMAAH', html:`
+        <article class="nasihat-slide">
+          ${cfg.nasihatJudul ? `<h2>${esc(cfg.nasihatJudul)}</h2>` : ''}
+          <p dir="auto">${esc(cfg.nasihatIsi)}</p>
+          ${cfg.nasihatSumber ? `<small>${esc(cfg.nasihatSumber)}</small>` : ''}
+        </article>`});
+    }
 
     slides.push({
       badge: 'PETUGAS SALAT JUMAT PEKAN INI',
@@ -824,6 +902,7 @@
     const two = n => String(n).padStart(2, '0');
     el('digitalHours').textContent = two(now.getHours()) + ':' + two(now.getMinutes());
     el('digitalSeconds').textContent = two(now.getSeconds());
+    el('serambiClock').textContent = two(now.getHours()) + ':' + two(now.getMinutes()) + ':' + two(now.getSeconds());
     const sec = now.getSeconds();
     const min = now.getMinutes();
     const hr = now.getHours() % 12;
@@ -886,6 +965,14 @@
       });
     }
 
+    const prePrayer = el('serambiCountdown');
+    const showPrePrayer = cfg.frameStyle === 'serambi' && target >= 0 && target !== 1 && delta > 0 && delta <= 10;
+    prePrayer.hidden = !showPrePrayer;
+    if (showPrePrayer) {
+      const remain = Math.round(delta * 60);
+      el('serambiRemaining').textContent = two(Math.floor(remain / 60)) + ':' + two(remain % 60);
+      el('serambiNextPrayer').textContent = 'Menjelang ' + labels[target] + ' · ' + times[target];
+    }
     const iqOverlay = el('iqomahOverlay');
     if (iqOverlay) {
       const remMs = iqomahEndTimestamp - Date.now();
@@ -973,6 +1060,17 @@
     el('kasMasuk').value = cfg.kasMasuk ?? 0;
     el('kasKeluar').value = cfg.kasKeluar ?? 0;
     el('kasNote').value = cfg.kasNote || '';
+    el('kasPeriode').value = cfg.kasPeriode || '';
+    el('kasRincianMasuk').value = cfg.kasRincianMasuk || '';
+    el('kasRincianKeluar').value = cfg.kasRincianKeluar || '';
+    el('donasiRekening').value = cfg.donasiRekening || '';
+    el('donasiNote').value = cfg.donasiNote || '';
+    el('nasihatJudul').value = cfg.nasihatJudul || '';
+    el('nasihatIsi').value = cfg.nasihatIsi || '';
+    el('nasihatSumber').value = cfg.nasihatSumber || '';
+    pendingDonationQr = undefined;
+    showDonationQr(cfg.donasiQr);
+    el('donasiQrFile').value = '';
 
     el('jumatKhatib').value = cfg.jumatKhatib || '';
     el('jumatImam').value = cfg.jumatImam || '';
@@ -1163,8 +1261,24 @@
       el('imageStatus').textContent = `${totalSavedPhotoCount()} foto lokal tersimpan.`;
     });
 
+    el('donasiQrFile').addEventListener('change', async () => {
+      if (donationReading) return;
+      donationReading = true;
+      try {
+        pendingDonationQr = await readDonationQr(el('donasiQrFile').files[0]);
+        showDonationQr(pendingDonationQr);
+        el('donasiQrStatus').textContent = 'QRIS siap disimpan. Uji pindai sebelum digunakan.';
+      } catch (err) { el('donasiQrStatus').textContent = err.message; }
+      finally { donationReading = false; }
+    });
+    el('donasiQrRemove').addEventListener('click', () => {
+      if (donationReading) return;
+      pendingDonationQr = ''; el('donasiQrFile').value = ''; showDonationQr('');
+      el('donasiQrStatus').textContent = 'QRIS akan dihapus saat pengaturan disimpan.';
+    });
     el('form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (donationReading) { el('donasiQrStatus').textContent = 'Tunggu hingga QRIS selesai dibaca.'; return; }
       const bgUrlVal = el('backgroundUrl').value.trim();
       let ytUrlVal = el('youtubeUrl').value.trim();
 
@@ -1196,6 +1310,15 @@
         kasMasuk: Number(el('kasMasuk').value) || 0,
         kasKeluar: Number(el('kasKeluar').value) || 0,
         kasNote: el('kasNote').value.trim(),
+        kasPeriode: el('kasPeriode').value.trim(),
+        kasRincianMasuk: el('kasRincianMasuk').value.trim(),
+        kasRincianKeluar: el('kasRincianKeluar').value.trim(),
+        donasiRekening: el('donasiRekening').value.trim(),
+        donasiNote: el('donasiNote').value.trim(),
+        nasihatJudul: el('nasihatJudul').value.trim(),
+        nasihatIsi: el('nasihatIsi').value.trim(),
+        nasihatSumber: el('nasihatSumber').value.trim(),
+        donasiQr: pendingDonationQr !== undefined ? pendingDonationQr : (cfg.donasiQr || ''),
         jumatKhatib: el('jumatKhatib').value.trim(),
         jumatImam: el('jumatImam').value.trim(),
         jumatMuadzin: el('jumatMuadzin').value.trim(),
@@ -1219,11 +1342,12 @@
       };
       pendingLogo = undefined;
       pendingFoto = undefined;
+      pendingDonationQr = undefined;
       localStorage.setItem(KEY, JSON.stringify(cfg));
-      await pushSettingsToServer(cfg);
+      const synced = await pushSettingsToServer(cfg);
       renderSettings();
       await loadPhotos().catch(() => {});
-      el('saved').textContent = 'Pengaturan berhasil disimpan & disinkronkan!';
+      el('saved').textContent = synced ? 'Pengaturan berhasil disimpan & disinkronkan!' : 'Pengaturan tersimpan di tampilan, tetapi server belum mengonfirmasi. Coba simpan kembali.';
       setTimeout(() => {
         el('saved').textContent = '';
       }, 4000);

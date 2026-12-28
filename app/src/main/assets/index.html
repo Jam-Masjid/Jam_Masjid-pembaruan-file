@@ -6,6 +6,7 @@
   <title>Smart Masjid</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="frame-enhancements.css">
+  <link rel="stylesheet" href="serambi.css">
 </head>
 <body>
   <main id="screen">
@@ -33,6 +34,7 @@
       </div>
 
       <div class="top-right-group">
+        <div id="serambiClock" class="serambi-clock" aria-label="Waktu saat ini"></div>
         <div class="date-bar" id="dateBar">Memuat tanggal...</div>
         <div class="countdown-pill" id="countdownPill">
           <span class="clock-icon">🕒</span>
@@ -65,6 +67,15 @@
         <video id="localVideo" preload="metadata" muted playsinline></video>
       </div>
     </section>
+
+    <div id="serambiCountdown" class="serambi-countdown" hidden>
+      <div class="serambi-countdown-box">
+        <p>Persiapan salat berjamaah</p>
+        <strong id="serambiRemaining">00:00</strong>
+        <h2 id="serambiNextPrayer"></h2>
+        <div>Silakan bersiap menuju masjid dan rapatkan shaf.</div>
+      </div>
+    </div>
 
     <!-- Overlay Hitung Mundur Iqomah -->
     <div class="iqomah-overlay" id="iqomahOverlay" hidden>
@@ -183,6 +194,13 @@
             <span class="frame-choice-body">
               <span aria-hidden="true" class="frame-thumb frame-thumb-classic"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-analog">◷</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
               <strong>Biru Asli</strong><small>Jam analog kiri bawah, enam jadwal, area foto luas.</small>
+            </span>
+          </label>
+          <label class="frame-choice">
+            <input type="radio" name="frameStyle" value="serambi">
+            <span class="frame-choice-body">
+              <span aria-hidden="true" class="frame-thumb frame-thumb-serambi"><span class="thumb-header">Masjid</span><span class="thumb-clock">12:45</span><span class="thumb-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="thumb-ticker"></span></span>
+              <strong>Serambi Nusantara</strong><small>Panel salat vertikal, waktu selalu terlihat, hitung mundur besar menjelang salat.</small>
             </span>
           </label>
           </div>
@@ -335,6 +353,28 @@
           </label>
         </div>
 
+<div id="signageFields" >
+      <h2>Rincian laporan keuangan</h2>
+      <p>Opsional. Isi sesuai pembukuan dan cocokkan rincian dengan total pemasukan/pengeluaran di atas.</p>
+      <div class="grid"><label>Periode laporan<input id="kasPeriode" maxlength="100" placeholder="Contoh: 1–7 Januari 2027"></label>
+<label>Rincian pemasukan (nominal per baris)<textarea id="kasRincianMasuk" maxlength="1200" rows="3" placeholder="Contoh: Infak Jumat — Rp ..."></textarea></label>
+<label>Rincian pengeluaran (nominal per baris)<textarea id="kasRincianKeluar" maxlength="1200" rows="3" placeholder="Contoh: Kebersihan — Rp ..."></textarea></label></div>
+      <h2>Donasi Masjid</h2>
+      <p>Gunakan rekening resmi masjid. Slide hanya tampil bila rekening atau QRIS diisi.</p>
+      <div class="grid"><label>Rekening donasi resmi masjid<textarea id="donasiRekening" maxlength="1000" rows="3" placeholder="Bank, nomor rekening dan nama pemilik"></textarea></label>
+<label>Keterangan donasi<textarea id="donasiNote" maxlength="500" rows="3" placeholder="Keterangan penggunaan dana atau kontak pengurus"></textarea></label></div>
+      <label for="donasiQrFile">QRIS resmi masjid (PNG/JPEG/WebP, maks. 400 KB)</label>
+      <div id="donasiQrPreview" class="donasi-qr-preview">Belum ada QRIS</div>
+      <input id="donasiQrFile" type="file" accept="image/png,image/jpeg,image/webp">
+      <button id="donasiQrRemove" type="button" class="btn-secondary">Hapus QRIS</button>
+      <p id="donasiQrStatus">Unggah QRIS resmi masjid melalui Wi-Fi lokal, lalu simpan. Uji pindai sebelum ditampilkan ke jamaah.</p>
+
+      <h2>Nasihat / Pesan Jamaah</h2>
+      <div class="grid"><label>Judul nasihat<input id="nasihatJudul" maxlength="160" placeholder="Contoh: Mari makmurkan masjid"></label>
+<label>Isi nasihat / ayat / hadis<textarea id="nasihatIsi" maxlength="2000" rows="3" placeholder="Masukkan teks yang telah diperiksa pengurus"></textarea></label>
+<label>Sumber nasihat (opsional)<input id="nasihatSumber" maxlength="200" placeholder="Contoh: referensi ayat atau hadis"></label></div>
+      <p>Slide donasi dan nasihat ikut bergantian dalam mode Slide Informasi atau Otomatis. Kosongkan untuk menyembunyikan.</p>
+    </div>
         <h2>7. Petugas Salat Jumat</h2>
         <div class="grid">
           <label>Khatib Jumat

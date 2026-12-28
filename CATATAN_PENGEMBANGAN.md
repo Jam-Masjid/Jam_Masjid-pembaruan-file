@@ -1,6 +1,6 @@
 # Catatan Pengembangan Jam Masjid Online
 
-Pembaruan catatan: 21 Desember 2026.
+Pembaruan catatan: 28 Desember 2026.
 
 ## Tujuan
 Jam Masjid TV dan remote HP dapat berkomunikasi melalui Wi-Fi lokal maupun internet (Cloudflare), dengan tampilan menarik dan pengaturan mudah.
@@ -43,3 +43,27 @@ Jam Masjid TV dan remote HP dapat berkomunikasi melalui Wi-Fi lokal maupun inter
 
 ## Riwayat catatan
 - 2026-12-21: Catatan awal dibuat untuk menyelaraskan pembahasan, keputusan pemilik, dan status verifikasi. Belum ada perubahan kode aplikasi dalam pembuatan catatan ini.
+
+
+## 28 Desember 2026 — Tambahan tampilan Serambi Nusantara
+
+Acuan video dari pemilik: layar jadwal salat, slide informasi, laporan keuangan, QRIS donasi, hitung mundur dan pengaturan melalui HP. Buat desain visual asli untuk Jam Masjid, bukan salinan produk dalam video.
+
+**Tambahan:**
+- Frame opsional Serambi Nusantara (hijau giok/krem, jam tetap terlihat, jadwal vertikal di kanan), semua 7 frame lama dipertahankan. Pilih di Pengaturan > Desain frame TV.
+- Hitung mundur besar 10 menit menjelang salat (tidak untuk Syuruq) khusus frame Serambi. Overlay iqomah lama tetap memiliki prioritas.
+- Laporan keuangan menampilkan periode dan rincian pemasukan/pengeluaran opsional, total masih dari angka kas yang dimasukkan pengurus. Saldo akhir = saldo awal + pemasukan - pengeluaran. Rincian tidak otomatis mengubah total; pastikan pembukuan sesuai sebelum ditayangkan.
+- Slide donasi muncul bila QRIS resmi atau rekening diisi. Unggah gambar resmi PNG/JPEG/WebP maksimal 400 KB melalui Wi-Fi lokal (tidak masuk Cloudflare). Tidak ada rekening/QR pembayaran contoh atau payment gateway baru. Scan dan verifikasi penerima menggunakan HP sebelum tayang.
+- Slide nasihat/pesan jamaah opsional: judul, isi, sumber; masukkan materi terverifikasi pengurus. Kosongkan isi untuk menyembunyikan.
+- Mode Slide Informasi dan Otomatis Bergantian memakai slide tambahan; mode foto, YouTube, video, jadwal, running text, pengumuman dan pairing lama dipertahankan.
+- Remote lokal dan online memiliki editor teks yang sama, dengan kemampuan baru hanya diaktifkan jika TV/relay mendukung. Sinkronisasi online tambahan membutuhkan Worker versi terbaru. Upload QRIS/foto/video tetap lokal.
+- Tidak mengubah applicationId, kunci APK, PIN, kredensial Cloudflare atau port.
+
+**Hasil pengujian sebelum commit:** 15 uji Node/kontrak relay dan tampilan lulus (termasuk validasi kolom, alur antrean/ACK, perlindungan QR dari relay, 8 frame, saldo dan render slide). Sintaks JS & keunikan ID HTML lulus. Browser headless tidak tersedia di lingkungan kerja sehingga layout visual, APK pada TV, data seluler, pairing dan scan QRIS fisik belum diuji.
+
+**Checklist rilis baru:**
+- [ ] Build release APK TV dan APK Remote (tanda tangan permanen).
+- [ ] Verifikasi Worker Cloudflare live sudah versi baru, lalu uji edit frame dan teks dari data seluler.
+- [ ] Uji screenshot TV 720p dan 1080p; mode foto, semua slide info, YouTube, video, countdown 10 menit dan iqomah.
+- [ ] Uji unggah, scan, hapus, restart QRIS lokal, pastikan tidak dikirim ke relay.
+- [ ] Uji semua frame lama, pengumuman, laporan, pairing tersimpan dan update APK tanpa uninstall.

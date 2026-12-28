@@ -1,0 +1,90 @@
+/* Serambi Nusantara: an optional original layout, with no overrides to old frames. */
+.serambi-clock {display:none;}
+.serambi-countdown[hidden], #screen .serambi-countdown[hidden] {display:none!important}
+#screen[data-frame="serambi"] {
+  --serambi-ink:#153a3c; --serambi-paper:#f7f1e3; --serambi-jade:#174e4c; --serambi-gold:#e0b76e;
+  --serambi-gap:clamp(7px,1.2vw,22px);
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,29%);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head head" "stage prayers" "ticker ticker";
+  gap:var(--serambi-gap); padding:var(--serambi-gap);
+  background:#153c3c; border:0; overflow:hidden;
+}
+#screen[data-frame="serambi"] .bg-layer {background-color:#153c3c;background-image:radial-gradient(ellipse at 28% 35%,#56877c,#1b4a49 56%,#102c35);background-size:cover;background-position:center}
+#screen[data-frame="serambi"] .bg-vignette {background:linear-gradient(90deg,#112e3040,#112e30c4)}
+#screen[data-frame="serambi"] .topbar {grid-area:head;min-width:0;display:flex;align-items:center;gap:var(--serambi-gap);padding:clamp(7px,1.3vh,15px) clamp(10px,1.4vw,28px);background:#123b3df5;border:1px solid #f2deb45a;border-radius:14px}
+#screen[data-frame="serambi"] .mosque-banner {min-width:0;max-width:52%;background:none;border:0;box-shadow:none;padding:0}
+#screen[data-frame="serambi"] .mosque-text {min-width:0}
+#screen[data-frame="serambi"] .mosque-text h1 {font-size:clamp(16px,min(2.5vw,4.5vh),46px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f7efdc}
+#screen[data-frame="serambi"] .mosque-text p {font-size:clamp(10px,min(1.25vw,2.2vh),23px);color:#c9ddd4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#screen[data-frame="serambi"] .mosque-logo svg,#screen[data-frame="serambi"] .mosque-logo img {width:clamp(32px,min(4.2vw,7vh),78px);height:clamp(32px,min(4.2vw,7vh),78px)}
+#screen[data-frame="serambi"] .top-right-group {flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-items:end;gap:3px 12px}
+#screen[data-frame="serambi"] .serambi-clock {display:block;grid-row:1/3;grid-column:1;font-variant-numeric:tabular-nums;font-size:clamp(20px,min(3.1vw,5.7vh),58px);font-weight:750;line-height:1.1;color:#f3d08a;letter-spacing:-.03em}
+#screen[data-frame="serambi"] .date-bar {grid-column:2;color:#e4eade;font-size:clamp(9px,min(1.05vw,2vh),21px);background:none;padding:0;white-space:normal;text-align:right;line-height:1.2}
+#screen[data-frame="serambi"] .countdown-pill {grid-column:2;color:#f5e9d0;background:#275955;border-color:#8db1a7;padding:3px clamp(6px,.8vw,15px);font-size:clamp(10px,min(1.4vw,2.6vh),25px);gap:5px;white-space:nowrap}
+#screen[data-frame="serambi"] .countdown-pill #count,#screen[data-frame="serambi"] .countdown-pill #nextLabel {color:#fff5dc}
+#screen[data-frame="serambi"] .countdown-pill .clock-icon {display:none}
+#screen[data-frame="serambi"] .stage-area {grid-area:stage;min-width:0;min-height:0;overflow:hidden;padding:0}
+#screen[data-frame="serambi"] .clock-stage {background:#153b3cb9;border:1px solid #e9c77e70;border-radius:18px;padding:clamp(9px,2vw,38px);width:auto;min-width:56%;margin:auto}
+#screen[data-frame="serambi"] .clock-time {font-size:clamp(45px,min(9vw,19vh),170px);color:#fff5db;line-height:1}
+#screen[data-frame="serambi"] #digitalSeconds {font-size:.32em;color:#e7c17d}
+#screen[data-frame="serambi"] .clock-caption {color:#d3e6da}
+#screen[data-frame="serambi"] .bottom-dock,#screen[data-frame="serambi"] .schedule-ticker-wrap {display:contents}
+#screen[data-frame="serambi"] .analog-clock-wrap {display:none}
+#screen[data-frame="serambi"] .prayer-row {grid-area:prayers;position:relative;z-index:12;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(6,minmax(0,1fr));gap:clamp(4px,.8vh,10px);min-width:0;min-height:0;padding:0;background:none;border:0}
+#screen[data-frame="serambi"] .prayer-card {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px;min-width:0;min-height:0;padding:clamp(5px,.75vw,16px) clamp(7px,1vw,22px);background:#f6efde;border:0;border-inline-start:clamp(3px,.5vw,8px) solid #72a199;border-radius:10px;box-shadow:none}
+#screen[data-frame="serambi"] .prayer-card .name {color:#234c49;margin:0;font-size:clamp(11px,min(1.65vw,3vh),30px);font-weight:650}
+#screen[data-frame="serambi"] .prayer-card .time {color:#143b3d;font-size:clamp(16px,min(2.65vw,5.3vh),52px);font-variant-numeric:tabular-nums;line-height:1.08}
+#screen[data-frame="serambi"] .prayer-card.active {background:#e0b76e;border-color:#f8e2a5}
+#screen[data-frame="serambi"] .prayer-card.active .name,#screen[data-frame="serambi"] .prayer-card.active .time {color:#173b3a}
+#screen[data-frame="serambi"] .ticker {grid-area:ticker;position:relative;z-index:12;min-width:0;margin:0;background:#103638;border:1px solid #c5a96c70;border-radius:9px;box-shadow:none;padding:clamp(4px,.8vh,12px) 0}
+#screen[data-frame="serambi"] .ticker-track {font-size:clamp(12px,min(1.6vw,3vh),30px);color:#f7efdc}
+#screen[data-frame="serambi"][data-stage="media"] .stage-area > .info-stage,
+#screen[data-frame="serambi"][data-stage="media"] .stage-area > .youtube-stage,
+#screen[data-frame="serambi"][data-stage="media"] .stage-area > .video-stage {inset:0}
+#screen[data-frame="serambi"] .info-card {background:#f7f1e3;color:#153c3c;border:1px solid #e2ce9c;border-radius:16px;max-width:none;width:100%;box-shadow:none}
+#screen[data-frame="serambi"] .info-card-header {border-bottom:1px solid #b6c7ba}
+#screen[data-frame="serambi"] .info-badge {background:#174e4c;color:#fff9e8}
+#screen[data-frame="serambi"] .slide-dots span {background:#789d96}
+#screen[data-frame="serambi"] .slide-dots span.active {background:#a9712e}
+#screen[data-frame="serambi"] .jumat-box,#screen[data-frame="serambi"] .barang-info,#screen[data-frame="serambi"] .barang-list li,#screen[data-frame="serambi"] .pengajian-info .pj-tema {background:#e5eddf;color:#163d3c;border-color:#91b5a8}
+#screen[data-frame="serambi"] .jumat-box small,#screen[data-frame="serambi"] .jumat-box strong,#screen[data-frame="serambi"] .pengajian-info small,#screen[data-frame="serambi"] .pengajian-info strong,#screen[data-frame="serambi"] .pengajian-info .pj-meta,#screen[data-frame="serambi"] .pengajian-info .pj-tema small {color:#174e4c}
+.serambi-countdown {position:absolute;inset:0;z-index:35;background:#13383cf5;display:grid;place-items:center;text-align:center;padding:4vh 5vw}
+.serambi-countdown-box {width:min(82vw,1100px);padding:clamp(12px,4vh,48px);border-block:3px solid #e3ba6b;background:#204c4e;border-radius:12px;color:#f9f0d9;box-shadow:0 10px 50px #081e2850}
+.serambi-countdown-box p {font-size:clamp(18px,3vw,50px)}
+.serambi-countdown-box strong {display:block;color:#f8d28a;font-size:clamp(70px,min(15vw,32vh),250px);font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.04em}
+.serambi-countdown-box h2 {font-size:clamp(20px,3.7vw,58px);margin:0 0 .5em;color:white}
+.serambi-countdown-box div {font-size:clamp(12px,1.65vw,28px)}
+/* New optional slides, readable on all the original frames. */
+.laporan-periode {font-size:.7em;font-weight:650;margin-bottom:.4em;opacity:.9}
+.laporan-ringkas {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(4px,.8vh,10px);margin-bottom:.45em}
+.laporan-ringkas>div {min-width:0;padding:.45em .6em;background:#e6eee7;color:#143f40;border-radius:8px}
+.laporan-ringkas .laporan-saldo {background:#20615c;color:#fff7df}
+.laporan-ringkas small {display:block;font-size:.65em;line-height:1.2}
+.laporan-ringkas strong {display:block;font-size:clamp(13px,min(2vw,3.4vh),33px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.2}
+.laporan-rincian {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em;font-size:.74em}
+.laporan-rincian section {padding:.45em .6em;background:#e8ede6;border-radius:8px;color:#183f3e;min-width:0}
+.laporan-rincian h3 {font-size:1em;margin:0 0 .25em}
+.laporan-rincian ul {margin:0;padding-inline-start:1.2em}
+.laporan-catatan {font-size:.78em;white-space:pre-wrap;margin-top:.4em}
+.donation-slide {display:grid;grid-template-columns:1fr;align-items:center;gap:clamp(8px,1.3vw,24px);min-width:0}
+.donation-slide.with-qr {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.donation-image {display:grid;place-items:center;background:#fff;border-radius:10px;padding:6px;min-width:0}
+.donation-image img {display:block;width:100%;max-width:min(29vw,38vh);max-height:38vh;object-fit:contain;margin:auto}
+.donation-details {min-width:0}
+.donation-details h2 {font-size:1.18em;line-height:1.15;margin-bottom:.4em}
+.donation-details p {font-size:.78em;white-space:pre-wrap;margin:.5em 0}
+.donation-bank {background:#e5eee6;color:#183e3e;padding:.6em;border-radius:9px;font-size:.8em;white-space:pre-wrap;overflow-wrap:anywhere}
+.donation-bank small {display:block;font-weight:750;margin-bottom:.3em}
+.nasihat-slide {border-inline-start:4px solid #d9a95e;padding:.3em .75em;white-space:pre-wrap}
+.nasihat-slide h2 {font-size:1.3em;line-height:1.2;margin:0 0 .45em}
+.nasihat-slide p {font-size:1em;line-height:1.5}
+.nasihat-slide small {display:block;font-size:.72em;margin-top:.6em;opacity:.85}
+.donasi-qr-preview {width: min(100%,210px);height:210px;background:white;border:1px solid #c1d6d0;color:#193e3d;display:grid;place-items:center;border-radius:10px;margin:8px 0;overflow:hidden}
+.donasi-qr-preview img{width:100%;height:100%;object-fit:contain}
+.frame-thumb-serambi {background:linear-gradient(140deg,#f6f0df,#cfded7);--mini:#174c4a;--minia:#d8ae60;color:#163f40}
+.frame-thumb-serambi .thumb-header {background:#174c4a;color:white}
+.frame-thumb-serambi .thumb-analog {display:none}
+.frame-thumb-serambi .thumb-prayers {left:auto;right:4%;top:26%;bottom:15%;height:auto;width:26%;grid-template-columns:1fr;grid-template-rows:repeat(6,1fr)}
+.frame-thumb-serambi .thumb-clock {left:4%;right:36%;color:#174c4a}
+.frame-thumb-serambi .thumb-ticker {background:#174c4a;opacity:1}

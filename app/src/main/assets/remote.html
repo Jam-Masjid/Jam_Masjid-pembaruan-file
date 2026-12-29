@@ -314,6 +314,13 @@ body[data-current-topic="home"] .action-dock,body[data-current-topic="koneksi"] 
         <input id="cloudToken" type="password" autocomplete="off" placeholder="Tidak perlu jika sudah pairing">
         <p class="cloud-help" id="cloudHelp">Pairing melalui Wi-Fi dan persetujuan TV mengaktifkan akses online. Token utama hanya diperlukan sebagai cadangan.</p>
         <div class="btn-row"><button id="cloudConnect" type="button" onclick="loadCloud()">Hubungkan / Muat ulang</button><button id="cloudForget" type="button" class="secondary" onclick="forgetCloud()" hidden>Lupakan koneksi HP</button></div>
+        <div id="remoteInviteBox" hidden>
+          <label for="remoteInviteCode">Kode undangan Remote dari TV</label>
+          <input id="remoteInviteCode" type="password" maxlength="38" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JR-…">
+          <p class="cloud-help">Masukkan kode dari takmir/TV. Tidak perlu Wi-Fi yang sama. Undangan hanya sekali pakai; akses HP tersimpan setelah berhasil.</p>
+          <button id="remoteInviteJoin" type="button" onclick="redeemRemoteInvite()">Hubungkan dengan undangan</button>
+          <div id="remoteInviteStatus" class="status-box" role="status" hidden></div>
+        </div>
         <div id="cloudMessage" class="status-box" role="status">Aktifkan TV, lalu pairing satu kali melalui Wi-Fi.</div>
       </div>
       <div id="cloudEditor" hidden>
@@ -1477,6 +1484,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       try { const saved=JSON.parse(nativeCloud.load()); if(saved.base && saved.secret) remembered=saved; } catch (_) {}
       el('cloudHelp').textContent='Pairing cukup sekali. Akses HP tersimpan privat dan tersambung otomatis saat aplikasi dibuka kembali.';
       el('cloudForget').hidden=false;
+      el('remoteInviteBox').hidden=false;
     }
     el('cloudUrl').value = remembered?.base || localStorage.getItem('masjid.cloud.url') || DEFAULT_CLOUD;
     if(remembered) cloudSession=remembered;
@@ -1553,7 +1561,60 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       remembered=null; cloudSession=null; onlineBase=null; cloudPendingId=null;
       clearTimeout(cloudTimer); el('cloudToken').value=''; el('cloudEditor').hidden=true;
       setCloudStatus('idle');
-      el('cloudMessage').textContent='Akses di HP ini dilupakan. Pairing Wi-Fi untuk menghubungkan kembali. Untuk mencabut akses di server, gunakan menu Kelola akses remot di TV.';
+      el('cloudMessage').textContent='Akses di HP ini dilupakan. Gunakan undangan Remote atau pairing Wi-Fi untuk menghubungkan kembali. Untuk mencabut akses di server, gunakan menu Kelola akses remot di TV.';
+    }
+    // A TV-issued invitation is distinct from the administrator activation code.
+    // Keep the same candidate when retrying a request whose response may have been lost.
+    let inviteCandidate=null;
+    async function redeemRemoteInvite() {
+      const status=el('remoteInviteStatus'), button=el('remoteInviteJoin'), input=el('remoteInviteCode');
+      status.hidden=false;
+      if(!nativeCloud || pairingCloud || cloudBusy || cloudPollBusy) {
+        status.textContent='Tunggu koneksi selesai atau gunakan APK Remote terbaru.'; return;
+      }
+      // Never replace a previously registered TV (or its stored key) implicitly.
+      if(cloudSession || remembered) {
+        status.textContent='HP sudah terhubung ke TV. Untuk mengganti TV, pilih Lupakan koneksi HP dengan sengaja terlebih dahulu.'; return;
+      }
+      const code=input.value.trim().toUpperCase();
+      if(!/^JR-(?:[A-F0-9]{8}-){3}[A-F0-9]{8}$/.test(code)) {
+        status.textContent='Masukkan kode JR- lengkap yang dibuat TV, bukan kode aktivasi admin JM-.';return;
+      }
+      pairingCloud=true; button.disabled=true; input.disabled=true; el('cloudConnect').disabled=true;
+      status.textContent='Memeriksa undangan…';
+      let connected=false;
+      try {
+        if(!inviteCandidate || inviteCandidate.code!==code) {
+          const candidate=JSON.parse(nativeCloud.newPairing());
+          if(!/^pm_[a-f0-9]{64}$/.test(candidate.secret)||!/^[a-f0-9]{64}$/.test(candidate.hash)) throw new Error('Gagal membuat akses privat HP.');
+          inviteCandidate={...candidate,code};
+        }
+        const candidate=inviteCandidate;
+        const session={base:DEFAULT_CLOUD,secret:candidate.secret};
+        try {
+          // Do not send the private HP credential with the invitation, only its hash.
+          await cloudRequest({base:DEFAULT_CLOUD,secret:''},'/remote/redeem',{code,hash:candidate.hash});
+        } catch(err) {
+          // If the server consumed the invitation but the reply was lost, the same key works.
+          try { await cloudRequest(session,'/remote/state'); }
+          catch(_) { throw err; }
+        }
+        cloudSession=session; onlineBase=null; cloudPendingId=null;
+        el('cloudUrl').value=DEFAULT_CLOUD;
+        if(rememberCloud(session)) {
+          input.value='';inviteCandidate=null;
+          status.textContent='Undangan berhasil. HP kini terdaftar dan akses tersimpan tanpa batas waktu.';
+        } else {
+          // Keep credential in memory so loadCloud can retry saving without another invitation.
+          status.textContent='Undangan berhasil, tetapi penyimpanan gagal. Tekan Hubungkan / Muat ulang untuk mencoba menyimpan kembali.';
+        }
+        connected=true;
+      } catch(err) {
+        status.textContent=err.status===404?'Server belum mendukung undangan Remote. Pairing Wi-Fi lama tetap tersedia.':err.status===401?'Kode salah, kedaluwarsa, sudah dipakai, atau dibatalkan. Minta undangan baru dari TV.':err.status===409?'Undangan tidak dapat dipakai; periksa batas HP di TV.': 'Internet/server belum terjangkau. Coba lagi dengan kode yang sama.';
+      } finally {
+        pairingCloud=false; button.disabled=false; input.disabled=false; el('cloudConnect').disabled=false;
+      }
+      if(connected) { setMode('online'); pollCloud(); }
     }
     async function activatePairedCloud(candidate) {
       if(pairingCloud) return;
@@ -1597,7 +1658,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
       remembered=null; cloudSession=null; onlineBase=null; cloudPendingId=null;
       clearTimeout(cloudTimer); el('cloudEditor').hidden=true;
       setCloudStatus('denied');
-      el('cloudMessage').textContent='Akses online tidak valid atau dicabut. Pairing Wi-Fi ulang atau gunakan token manual.';
+      el('cloudMessage').textContent='Akses online tidak valid atau dicabut. Gunakan undangan Remote baru, pairing Wi-Fi ulang atau token manual.';
     }
     function renderCloudState(data) {
       setCloudStatus(data.online===true?'online':data.config?'tvOffline':'waiting');

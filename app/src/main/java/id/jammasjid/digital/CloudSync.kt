@@ -3,6 +3,9 @@ package id.jammasjid.digital
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.ClipboardManager
+import android.content.ClipData
+import android.content.Intent
 import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -11,6 +14,8 @@ import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
+import java.text.DateFormat
+import java.util.Date
 import java.net.URI
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -66,7 +71,7 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
             layout.addView(token)
             val dialog = AlertDialog.Builder(activity)
                 .setTitle("Koneksi online Jam Masjid")
-                .setMessage("Status: " + lastStatus + "\nMasukkan kode aktivasi dari Jam Masjid Token Manager (sekali pakai). Jika koneksi sudah aktif, biarkan kolom kosong. Token lama masih didukung. Pairing remot memakai persetujuan di TV.")
+                .setMessage("Status: " + lastStatus + "\nKode aktivasi admin hanya dipakai satu kali. Setelah aktif, koneksi TV tidak memiliki batas waktu. Jika sudah aktif, biarkan kolom kosong. Token lama tetap didukung. Kelola akses remot untuk membuat undangan online atau pairing Wi-Fi seperti biasa.")
                 .setView(layout)
                 .setPositiveButton("Simpan", null)
                 .setNegativeButton("Batal", null)
@@ -143,7 +148,7 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
                     prefs.edit().putString("url", endpoint).putString("token", credential).remove("ack").apply()
                     lastStatus = "Aktivasi berhasil — menghubungkan..."
                     dialog.dismiss()
-                    Toast.makeText(activity, "TV diaktifkan. Hubungkan remot melalui Wi-Fi dan setujui pairing.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, "TV diaktifkan permanen. Buat undangan Remote di Kelola akses remot, atau pairing melalui Wi-Fi.", Toast.LENGTH_LONG).show()
                     if (!executor.isShutdown) executor.execute { sync() }
                 }
             } catch (e: Exception) {
@@ -202,10 +207,28 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
     }
 
     private fun manageAccess() {
+        val managed = prefs.getString("url", DEFAULT_URL) == DEFAULT_URL &&
+            (prefs.getString("token", "") ?: "").matches(Regex("mt_[a-f0-9]{24}_[a-f0-9]{64}"))
+        val items = mutableListOf("Cabut akses semua HP hasil pairing", "Nonaktifkan koneksi TV")
+        if (managed) items.addAll(0, listOf("Buat kode undangan Remote", "Kelola HP terhubung", "Batalkan undangan yang belum dipakai"))
         AlertDialog.Builder(activity)
-            .setTitle("Kelola akses online")
-            .setItems(arrayOf("Cabut akses semua HP hasil pairing", "Nonaktifkan koneksi TV")) { _, choice ->
-                if (choice == 0) {
+            .setTitle(if (managed) "Kelola akses online — aktivasi permanen" else "Kelola akses online")
+            .setItems(items.toTypedArray()) { _, choice ->
+                if (managed && choice < 3) {
+                    when (choice) {
+                        0 -> confirmRemoteInvite()
+                        1 -> listRemoteDevices()
+                        2 -> AlertDialog.Builder(activity)
+                            .setTitle("Batalkan undangan?")
+                            .setMessage("Hanya kode undangan yang belum dipakai yang dibatalkan. HP yang sudah terhubung tetap aktif.")
+                            .setNegativeButton("Batal", null)
+                            .setPositiveButton("Batalkan undangan") { _, _ ->
+                                managedAccessRequest("/tv/invite/cancel", JSONObject()) {
+                                    Toast.makeText(activity, "Undangan dibatalkan", Toast.LENGTH_LONG).show()
+                                }
+                            }.show()
+                    }
+                } else if (items[choice] == "Cabut akses semua HP hasil pairing") {
                     AlertDialog.Builder(activity)
                         .setTitle("Cabut akses semua HP?")
                         .setMessage("Semua remot hasil pairing harus dipasangkan ulang. Untuk TV versi lama, token remot utama tetap berlaku.")
@@ -227,6 +250,93 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
                         }.show()
                 }
             }.show()
+    }
+
+    /** Only an authenticated, Token Manager-activated TV can issue a shareable invitation. */
+    private fun managedAccessRequest(path: String, body: JSONObject, onSuccess: (JSONObject) -> Unit) {
+        if (executor.isShutdown) return
+        val requestedGeneration = generation
+        executor.execute {
+            try {
+                check(requestedGeneration == generation)
+                val result = tvRequest(path, body)
+                activity.runOnUiThread {
+                    if (requestedGeneration == generation && !activity.isFinishing && !activity.isDestroyed) onSuccess(result)
+                }
+            } catch (_: Exception) {
+                activity.runOnUiThread {
+                    if (!activity.isFinishing && !activity.isDestroyed)
+                        Toast.makeText(activity, "Permintaan belum berhasil. Periksa internet, aktivasi TV, versi server, atau batas 20 HP.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun confirmRemoteInvite() {
+        AlertDialog.Builder(activity)
+            .setTitle("Buat undangan Remote online?")
+            .setMessage("Undangan berlaku 24 jam dan hanya dapat dipakai oleh satu HP. Setelah tersambung, akses HP tidak memiliki batas waktu. Undangan baru membatalkan undangan lama yang belum dipakai, bukan akses HP yang sudah terdaftar. Bagikan hanya kepada takmir yang berwenang.")
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Buat kode") { _, _ ->
+                managedAccessRequest("/tv/invite", JSONObject()) { result ->
+                    val code = result.optString("code")
+                    if (!code.matches(Regex("JR-(?:[A-F0-9]{8}-){3}[A-F0-9]{8}"))) {
+                        Toast.makeText(activity, "Kode undangan tidak valid", Toast.LENGTH_LONG).show()
+                        return@managedAccessRequest
+                    }
+                    val expiry = DateFormat.getDateTimeInstance().format(Date(result.optLong("expires")))
+                    val mosque = result.optString("masjid", "Jam Masjid")
+                    val shareText = "Undangan Remote $mosque\n$code\nBuka APK Remote Jam Masjid > Online > Koneksi TV > Kode undangan Remote. Berlaku sampai $expiry, sekali pakai."
+                    AlertDialog.Builder(activity)
+                        .setTitle("Undangan Remote — $mosque")
+                        .setMessage("$code\n\nBerlaku sampai $expiry (sekali pakai). Akses HP yang berhasil pairing tetap aktif.")
+                        .setNegativeButton("Tutup", null)
+                        .setNeutralButton("Salin kode") { _, _ ->
+                            val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Undangan Remote", code))
+                            Toast.makeText(activity, "Kode disalin", Toast.LENGTH_SHORT).show()
+                        }
+                        .setPositiveButton("Bagikan") { _, _ ->
+                            try {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                activity.startActivity(Intent.createChooser(send, "Bagikan ke takmir"))
+                            } catch (_: Exception) {
+                                val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Undangan Remote", shareText))
+                                Toast.makeText(activity, "TV tidak punya aplikasi berbagi. Kode disalin; kirim manual dari HP.", Toast.LENGTH_LONG).show()
+                            }
+                        }.show()
+                }
+            }.show()
+    }
+
+    private fun listRemoteDevices() {
+        managedAccessRequest("/tv/devices", JSONObject()) { result ->
+            val devices = result.optJSONArray("devices")
+            if (devices == null || devices.length() == 0) {
+                AlertDialog.Builder(activity).setTitle("HP terhubung").setMessage("Belum ada HP Remote terdaftar.").setPositiveButton("Tutup", null).show()
+                return@managedAccessRequest
+            }
+            val ids = (0 until devices.length()).map { devices.getJSONObject(it).getString("id") }
+            val labels = (0 until devices.length()).map { i ->
+                val date = DateFormat.getDateTimeInstance().format(Date(devices.getJSONObject(i).optLong("addedAt")))
+                "HP ${ids[i].take(8).uppercase()} — $date"
+            }
+            AlertDialog.Builder(activity).setTitle("HP terhubung (${ids.size}/20)")
+                .setItems(labels.toTypedArray()) { _, index ->
+                    AlertDialog.Builder(activity).setTitle("Cabut akses ${labels[index]}?")
+                        .setMessage("Hanya HP ini yang dicabut. HP lain dan aktivasi TV tetap aktif.")
+                        .setNegativeButton("Batal", null)
+                        .setPositiveButton("Cabut") { _, _ ->
+                            managedAccessRequest("/tv/devices/remove", JSONObject().put("deviceId", ids[index])) {
+                                Toast.makeText(activity, "Akses HP dicabut", Toast.LENGTH_LONG).show()
+                            }
+                        }.show()
+                }.setNegativeButton("Tutup", null).show()
+        }
     }
 
     private fun tvRequest(path: String, body: JSONObject): JSONObject {

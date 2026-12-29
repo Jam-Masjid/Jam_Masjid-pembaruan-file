@@ -8,10 +8,13 @@ const response=(data,status=200)=>({data,status});
 const fail=(error,status=400)=>response({ok:false,error},status);
 const success=fields=>response({ok:true,...fields});
 const TTL=15*60*1000, CAP=100, MAX_DEVICES=20;
+const REMOTE_INVITE_TTL=24*60*60*1000;
 export const registryName='managed-registry-v1';
 export const managedName=(id,epoch)=>'managed-relay-'+id+'-'+epoch;
 export const formatCode=()=> 'JM-'+randomHex(10).toUpperCase().match(/.{4}/g).join('-');
 export const normalizeCode=code=>typeof code==='string'&&/^JM-(?:[A-F0-9]{4}-){4}[A-F0-9]{4}$/i.test(code.trim())?code.trim().toUpperCase():null;
+const formatRemoteCode=()=> "JR-"+randomHex(16).toUpperCase().match(/.{8}/g).join("-");
+export const normalizeRemoteCode=code=>typeof code==="string"&&/^JR-(?:[A-F0-9]{8}-){3}[A-F0-9]{8}$/i.test(code.trim())?code.trim().toUpperCase():null;
 export const managedTV=token=>typeof token==='string'&&/^mt_[a-f0-9]{24}_[a-f0-9]{64}$/.test(token);
 const route=t=>({id:t.id,epoch:t.epoch});
 const listItem=t=>({id:t.id,name:t.name,active:!!t.tvHash,enabled:t.enabled,
@@ -29,9 +32,14 @@ export async function registryAction(relay,body) {
     if(!normalized||!ID.test(body.id||'')) return fail('Kode tidak valid atau kedaluwarsa',401);
     inviteHash=await digest(normalized);
     tvToken='mt_'+body.id+'_'+randomHex(32);tvHash=await digest(tvToken);
-  } else if(['tvRoute','pair','revokeAll'].includes(action)){
+  } else if(['tvRoute','pair','revokeAll','createRemoteInvite','cancelRemoteInvite','listDevices','tvRemoveDevice'].includes(action)){
     if(!managedTV(body.token)||body.token.split('_')[1]!==id)return fail('Token TV tidak valid',401);
     tvHash=await digest(body.token);
+    if(action==='createRemoteInvite'){code=formatRemoteCode();inviteHash=await digest(code);}
+  } else if(action==='redeemRemoteInvite'){
+    const normalized=normalizeRemoteCode(body.code);
+    if(!normalized||!HEX.test(body.hash||''))return fail('Kode undangan tidak valid',401);
+    inviteHash=await digest(normalized);
   }
   const state=relay.load(), tenants=Array.isArray(state.tenants)?state.tenants:[];
   const save=()=>relay.save({tenants});
@@ -50,6 +58,15 @@ export async function registryAction(relay,body) {
     const t=tenants.find(t=>t.enabled&&t.inviteHash===body.hash&&t.expires>Date.now());
     return t?success({id:t.id}):fail('Kode tidak valid atau kedaluwarsa',401);
   }
+  if(action==='redeemRemoteInvite'){
+    const t=tenants.find(t=>t.enabled&&t.tvHash&&t.remoteInvite?.hash===inviteHash&&t.remoteInvite.expires>Date.now());
+    if(!t)return fail('Kode undangan salah, sudah digunakan atau kedaluwarsa',401);
+    if(tenants.some(t=>t.devices.some(d=>d.hash===body.hash)))return fail('HP sudah terdaftar',409);
+    if(t.devices.length>=MAX_DEVICES)return fail('Batas 20 remot tercapai',409);
+    t.devices.push({id:crypto.randomUUID(),hash:body.hash,addedAt:Date.now()});
+    delete t.remoteInvite;
+    save();return success({masjid:t.name});
+  }
   if(action==='remoteRoute'){
     if(!HEX.test(body.hash||''))return fail('Token remot tidak valid',401);
     const t=tenants.find(t=>t.devices.some(d=>d.hash===body.hash));
@@ -58,12 +75,12 @@ export async function registryAction(relay,body) {
   if(!tenant)return fail('Perangkat tidak ditemukan',404);
   if(action==='rotate'){
     // Old TV and HP credentials become invalid; a new relay generation avoids stale commands.
-    tenant.epoch++;tenant.enabled=true;tenant.tvHash=null;tenant.lastSeen=0;tenant.devices=[];
+    delete tenant.remoteInvite;tenant.epoch++;tenant.enabled=true;tenant.tvHash=null;tenant.lastSeen=0;tenant.devices=[];
     tenant.inviteHash=inviteHash;tenant.expires=Date.now()+TTL;
     save();return success({masjid:listItem(tenant),code,expires:tenant.expires});
   }
   if(action==='disable'){
-    tenant.epoch++;tenant.enabled=false;tenant.tvHash=null;tenant.inviteHash=null;tenant.expires=0;tenant.lastSeen=0;tenant.devices=[];
+    delete tenant.remoteInvite;tenant.epoch++;tenant.enabled=false;tenant.tvHash=null;tenant.inviteHash=null;tenant.expires=0;tenant.lastSeen=0;tenant.devices=[];
     save();return success({});
   }
   if(action==='remove'){
@@ -85,6 +102,18 @@ export async function registryAction(relay,body) {
     if(body.touch===true){tenant.lastSeen=Date.now();save();}
     return success(route(tenant));
   }
+  if(action==='createRemoteInvite'){
+    if(tenant.devices.length>=MAX_DEVICES)return fail('Batas 20 remot tercapai',409);
+    tenant.remoteInvite={hash:inviteHash,expires:Date.now()+REMOTE_INVITE_TTL};
+    save();return success({code,expires:tenant.remoteInvite.expires,masjid:tenant.name});
+  }
+  if(action==='cancelRemoteInvite'){delete tenant.remoteInvite;save();return success({});}
+  if(action==='listDevices')return success({devices:listItem(tenant).devices,masjid:tenant.name});
+  if(action==='tvRemoveDevice'){
+    const index=tenant.devices.findIndex(d=>d.id===body.deviceId);
+    if(index<0)return fail('Remot tidak ditemukan',404);
+    tenant.devices.splice(index,1);save();return success({});
+  }
   if(action==='pair'){
     if(!HEX.test(body.hash||''))return fail('Kode pairing tidak valid');
     if(tenant.devices.some(d=>d.hash===body.hash))return success({});
@@ -92,6 +121,6 @@ export async function registryAction(relay,body) {
     if(tenant.devices.length>=MAX_DEVICES)return fail('Batas 20 remot tercapai',409);
     tenant.devices.push({id:crypto.randomUUID(),hash:body.hash,addedAt:Date.now()});save();return success({});
   }
-  if(action==='revokeAll'){tenant.devices=[];save();return success({});}
+  if(action==='revokeAll'){delete tenant.remoteInvite;tenant.devices=[];save();return success({});}
   return fail('Perintah tidak ditemukan',404);
 }

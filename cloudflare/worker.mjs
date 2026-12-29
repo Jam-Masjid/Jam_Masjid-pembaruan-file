@@ -1,4 +1,4 @@
-import {registryAction,registryName,managedName,managedTV,normalizeCode,digest} from './manager.mjs';
+import {registryAction,registryName,managedName,managedTV,normalizeCode,normalizeRemoteCode,digest} from './manager.mjs';
 import {managerPage} from './manager-page.mjs';
 const MAX_BODY = 65536;
 const MAX_PAIRED = 20;
@@ -125,6 +125,20 @@ async function managedRequest(request,env,endpoint){
     if(found.status!==200)return registryResponse(found);
     return registryResponse(await registry(env,{action:'activate',id:found.data.id,code}));
   }
+  if(endpoint==='/remote/redeem'){
+    if(request.method!=='POST')return json({ok:false,error:'Metode tidak didukung'},405);
+    const body=await readBody(request),code=normalizeRemoteCode(body?.code);
+    if(!code||!HASH.test(body?.hash||''))return json({ok:false,error:'Kode undangan tidak valid'},401);
+    return registryResponse(await registry(env,{action:'redeemRemoteInvite',code,hash:body.hash}));
+  }
+  const tvActions={'/tv/invite':'createRemoteInvite','/tv/invite/cancel':'cancelRemoteInvite','/tv/devices':'listDevices','/tv/devices/remove':'tvRemoveDevice'};
+  if(Object.hasOwn(tvActions,endpoint)){
+    if(request.method!=='POST')return json({ok:false,error:'Metode tidak didukung'},405);
+    const token=(request.headers.get('Authorization')||'').match(/^Bearer (mt_[a-f0-9]{24}_[a-f0-9]{64})$/)?.[1];
+    if(!managedTV(token))return json({ok:false,error:'Aktivasi TV resmi diperlukan'},401);
+    const body=await readBody(request);
+    return registryResponse(await registry(env,{action:tvActions[endpoint],id:token.split('_')[1],token,deviceId:body?.deviceId}));
+  }
   const token=(request.headers.get('Authorization')||'').match(/^Bearer ([a-zA-Z0-9_-]{32,256})$/)?.[1];
   const tvMethod={'/tv/sync':'POST','/tv/pair':'POST','/tv/revoke':'POST'}[endpoint];
   if(tvMethod&&request.method===tvMethod&&managedTV(token)){
@@ -149,7 +163,7 @@ export default {
   async fetch(request, env) {
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers});
     const endpoint=new URL(request.url).pathname;
-    if(endpoint==='/health' && request.method==='GET') return json({ok:true,service:'jam-masjid-relay',pairingVersion:1,managerVersion:1,videoVersion:1});
+    if(endpoint==='/health' && request.method==='GET') return json({ok:true,service:'jam-masjid-relay',pairingVersion:1,managerVersion:1,remoteInviteVersion:1,videoVersion:1});
     try { const managed=await managedRequest(request,env,endpoint); if(managed)return managed; }
     catch(e) { return json({ok:false,error:'Layanan online sementara tidak tersedia'},503); }
     const method = {'/tv/sync':'POST','/tv/pair':'POST','/tv/revoke':'POST','/remote/state':'GET','/remote/update':'POST'}[endpoint];

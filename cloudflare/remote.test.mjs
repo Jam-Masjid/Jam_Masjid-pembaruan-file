@@ -9,8 +9,8 @@ const BASE='https://jam-masjid-relay.donyfar90.workers.dev';
 const SECRET='pm_'+'ab'.repeat(32);
 const HASH='ab'.repeat(32);
 const state=()=>({ok:true,online:true,config:{mosque:'Masjid Uji',announcement:'Lama'},pending:null});
-function fixture(saved=null,{reject=false,frameStyle,online=true,networkError=false,config={}}={}) {
-  let stored=saved;
+function fixture(saved=null,{reject=false,frameStyle,online=true,networkError=false,config={},inviteStatus=200,inviteLostReply=false}={}) {
+  let stored=saved, redeemed=false;
   let simulatedOnline=online, simulatedNetworkError=networkError;
   const nodes=new Map(), calls=[], listeners={};
   const get=id=>{
@@ -25,7 +25,11 @@ function fixture(saved=null,{reject=false,frameStyle,online=true,networkError=fa
     calls.push({url,options});
     if(url.endsWith('/api/config')&&options.method==='POST') return new Response(JSON.stringify({ok:true}));
     if(url.endsWith('/api/pair')) return new Response(JSON.stringify({paired:true,mosque:'Masjid Uji',cloudPairPending:true}));
-    if(url.endsWith('/remote/state')) { if(simulatedNetworkError)throw new Error('Network unavailable');const data=state();data.online=simulatedOnline; if(frameStyle!==undefined)data.config.frameStyle=frameStyle; Object.assign(data.config,config); return new Response(JSON.stringify(reject?{ok:false,error:'Token tidak valid'}:data),{status:reject?401:200}); }
+    if(url.endsWith('/remote/redeem')) {
+      if(inviteStatus===200) {redeemed=true;if(inviteLostReply)throw new Error('Network unavailable');}
+      return new Response(JSON.stringify(inviteStatus===200?{ok:true,masjid:'Masjid Uji'}:{ok:false,error:'Undangan ditolak'}),{status:inviteStatus});
+    }
+    if(url.endsWith('/remote/state')) { if(simulatedNetworkError)throw new Error('Network unavailable');const data=state();data.online=simulatedOnline; if(frameStyle!==undefined)data.config.frameStyle=frameStyle; Object.assign(data.config,config); return new Response(JSON.stringify(reject&&!redeemed?{ok:false,error:'Token tidak valid'}:data),{status:reject&&!redeemed?401:200}); }
     if(url.endsWith('/remote/update')) return new Response(JSON.stringify({ok:true,id:'update-1'}),{status:202});
     throw Error('Unexpected request '+url);
   };
@@ -209,4 +213,46 @@ test('local fullscreen settings are saved to TV only when its new capability is 
   let data=await send();assert.equal(Object.hasOwn(data,'infoLayout'),false);
   setup(1);assert.equal(f.get('fullInfoControls').hidden,false);
   data=await send();assert.equal(data.infoLayout,'fullscreen');assert.equal(data.kajianAgenda,'Ahad | Subuh | Ustadz | Kajian');
+});
+
+const INVITE='JR-01234567-89ABCDEF-01234567-89ABCDEF';
+test('online invitation sends only the hash, saves a permanent private credential and reconnects after restart',async()=>{
+  const f=fixture(null,{reject:true});
+  f.get('remoteInviteCode').value=INVITE;
+  await vm.runInContext('redeemRemoteInvite()',f.ctx);await settle();
+  const call=f.calls.find(c=>c.url.endsWith('/remote/redeem'));
+  assert.equal(call.url,BASE+'/remote/redeem');
+  assert.deepEqual(JSON.parse(call.options.body),{code:INVITE,hash:HASH});
+  assert.ok(!call.options.headers.Authorization.includes(SECRET));
+  assert.deepEqual(f.stored(),{base:BASE,secret:SECRET});
+  assert.equal(f.get('remoteInviteCode').value,'');
+  assert.equal(f.get('onlinePanel').hidden,false);
+  assert.equal(f.get('cloudTV').textContent,'TV online');
+  assert.ok(!f.calls.some(c=>c.url.includes('/api/pair')));
+  assert.ok(![...f.storage.values()].includes(SECRET));
+  const reopened=fixture(f.stored());await settle();
+  assert.equal(reopened.get('cloudTV').textContent,'TV online');
+});
+test('invalid/expired invite never overwrites earlier credentials; no activation code accepted',async()=>{
+  const f=fixture(null,{reject:true,inviteStatus:401});
+  f.get('remoteInviteCode').value='JM-1111-2222-3333-4444-5555';
+  await vm.runInContext('redeemRemoteInvite()',f.ctx);
+  assert.equal(f.calls.length,0);
+  f.get('remoteInviteCode').value=INVITE;
+  await vm.runInContext('redeemRemoteInvite()',f.ctx);
+  assert.equal(f.stored(),null);
+  assert.match(f.get('remoteInviteStatus').textContent,/kedaluwarsa/);
+  const existing=fixture({base:BASE,secret:SECRET});await settle();
+  existing.get('remoteInviteCode').value=INVITE;
+  await vm.runInContext('redeemRemoteInvite()',existing.ctx);
+  assert.ok(!existing.calls.some(c=>c.url.endsWith('/remote/redeem')));
+  assert.deepEqual(existing.stored(),{base:BASE,secret:SECRET});
+});
+test('lost redemption response recovers the same registered phone without LAN or second invitation',async()=>{
+  const f=fixture(null,{reject:true,inviteLostReply:true});
+  f.get('remoteInviteCode').value=INVITE;
+  await vm.runInContext('redeemRemoteInvite()',f.ctx);await settle();
+  assert.deepEqual(f.stored(),{base:BASE,secret:SECRET});
+  assert.equal(f.calls.filter(c=>c.url.endsWith('/remote/redeem')).length,1);
+  assert.equal(f.get('cloudTV').textContent,'TV online');
 });

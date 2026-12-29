@@ -115,3 +115,64 @@ test('manager HTML is served without credentials or client-side hardcoded keys',
  const html=await res.text();assert.match(html,/Jam Masjid Token Manager/);assert.ok(!html.includes(ADMIN));
  assert.ok(!html.includes(TV));assert.ok(!html.includes(REMOTE));
 });
+
+test('TV invitation works remotely, once only, without expiring TV or existing phones',async()=>{
+ const f=fixture(),a=await f.create('A'),b=await f.create('B');
+ const at=await f.activate(a.code),bt=await f.activate(b.code);
+ const old='pm_'+'1'.repeat(64),newPhone='pm_'+'2'.repeat(64),other='pm_'+'3'.repeat(64);
+ await f.call('/tv/sync',at,{config:config('A')});
+ await f.call('/tv/sync',bt,{config:config('B')});
+ await f.pair(at,old);
+ for(const key of [null,TV,REMOTE,ADMIN,old])assert.equal((await f.call('/tv/invite',key,{})).status,401);
+ assert.equal((await f.call('/remote/redeem',null,{code:a.code,hash:await digest(newPhone)})).status,401);
+ const invitation=await f.call('/tv/invite',at,{});
+ assert.match(invitation.code,/^JR-(?:[A-F0-9]{8}-){3}[A-F0-9]{8}$/);
+ assert.ok(invitation.expires>Date.now());
+ assert.ok(!f.stores.get(registryName).includes(invitation.code));
+ assert.equal((await f.call('/tv/activate',null,{code:invitation.code})).status,401);
+ const results=await Promise.all([newPhone,other].map(async token=>f.call('/remote/redeem',null,{code:invitation.code,hash:await digest(token)})));
+ assert.deepEqual(results.map(x=>x.status).sort(),[200,401]);
+ const winner=results[0].status===200?newPhone:other,loser=winner===newPhone?other:newPhone;
+ assert.equal((await f.call('/remote/state',winner)).config.mosque,'A');
+ assert.equal((await f.call('/remote/state',loser)).status,401);
+ assert.equal((await f.call('/remote/state',old)).config.mosque,'A');
+ const devices=await f.call('/tv/devices',at,{});
+ assert.equal(devices.devices.length,2);assert.ok(!JSON.stringify(devices).includes(await digest(winner)));
+ assert.equal((await f.call('/tv/devices/remove',bt,{deviceId:devices.devices[1].id})).status,404);
+ assert.equal((await f.call('/tv/devices/remove',at,{deviceId:devices.devices[1].id})).status,200);
+ assert.equal((await f.call('/remote/state',winner)).status,401);
+ assert.equal((await f.call('/remote/state',old)).status,200);
+ assert.equal((await f.call('/tv/sync',at,{config:config('A')})).status,200);
+});
+
+test('replacement, expiry, cancellation, rotate and revoke invalidate invitations only as intended',async()=>{
+ const f=fixture(),a=await f.create('A'),at=await f.activate(a.code);
+ const old='pm_'+'4'.repeat(64),candidate='pm_'+'5'.repeat(64),hash=await digest(candidate);
+ await f.pair(at,old);
+ const issue=()=>f.call('/tv/invite',at,{}),redeem=code=>f.call('/remote/redeem',null,{code,hash});
+ const first=await issue(),second=await issue();
+ assert.equal((await redeem(first.code)).status,401);
+ assert.equal((await f.call('/tv/invite/cancel',at,{})).status,200);
+ assert.equal((await redeem(second.code)).status,401);
+ assert.equal((await f.call('/remote/state',old)).status,200);
+ const expired=await issue(),state=JSON.parse(f.stores.get(registryName));
+ state.tenants[0].remoteInvite.expires=Date.now()-1000;f.stores.set(registryName,JSON.stringify(state));
+ assert.equal((await redeem(expired.code)).status,401);
+ const beforeRevoke=await issue();
+ await f.call('/tv/revoke',at,{});
+ assert.equal((await redeem(beforeRevoke.code)).status,401);
+ assert.equal((await f.call('/remote/state',old)).status,401);
+ const beforeRotate=await issue();await f.adminCall('rotate',{id:a.masjid.id});
+ assert.equal((await redeem(beforeRotate.code)).status,401);
+ assert.equal((await issue()).status,401);
+});
+
+test('invitations honor the 20-phone limit, including an invite issued before the last LAN pairing',async()=>{
+ const f=fixture(),a=await f.create('A'),at=await f.activate(a.code);
+ for(let i=0;i<19;i++)assert.equal((await f.pair(at,'pm_'+i.toString(16).padStart(64,'0'))).status,200);
+ const invite=await f.call('/tv/invite',at,{});assert.equal(invite.status,200);
+ await f.pair(at,'pm_'+'f'.repeat(64));
+ assert.equal((await f.call('/remote/redeem',null,{code:invite.code,hash:await digest('pm_'+'e'.repeat(64))})).status,409);
+ assert.equal((await f.call('/tv/invite',at,{})).status,409);
+ assert.equal((await f.call('/tv/devices',at,{})).devices.length,20);
+});

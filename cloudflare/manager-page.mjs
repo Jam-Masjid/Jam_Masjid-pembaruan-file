@@ -7,7 +7,7 @@ export const managerPage = `<!doctype html>
 <div id="message" class="message" role="status" aria-live="polite"></div>
 <div id="manager" hidden><section><div class="row"><h2>Perangkat masjid</h2><button id="signOut" class="secondary">Keluar</button></div><div class="counts"><div class="count"><strong id="total">0</strong><small>Terdaftar</small></div><div class="count"><strong id="online">0</strong><small>Online</small></div><div class="count"><strong id="remotes">0</strong><small>Remot</small></div></div></section>
 <section id="create"><h2>Daftarkan TV baru</h2><label for="name">Nama masjid / identitas TV</label><input id="name" maxlength="120" placeholder="Contoh: Masjid Al-Ikhlas – TV utama"><button id="generate">Buat kode aktivasi</button></section>
-<section id="activation" hidden><h2>Kode aktivasi TV</h2><div id="code" class="code"></div><p class="muted" id="expires"></p><div class="row"><button id="copy">Salin kode</button><button id="hideCode" class="secondary">Tutup</button></div><p class="muted note">Masukkan kode pada pengaturan koneksi online TV. Sekali pakai; jangan bagikan kepada orang yang tidak berwenang.</p></section>
+<section id="activation" hidden><h2>Kode aktivasi TV</h2><div id="code" class="code"></div><p class="muted" id="expires"></p><div class="row"><button id="copy">Salin kode</button><button id="hideCode" class="secondary">Tutup</button></div><p class="muted note">Masukkan kode pada pengaturan koneksi online TV. Setelah berhasil diaktivasi, TV aktif tanpa batas waktu hingga dicabut. Kode ini hanya untuk pemasangan pertama, bukan untuk HP Remote.</p></section>
 <section><div class="row"><h2>Daftar TV</h2><button id="reload" class="secondary">Muat ulang</button></div><div id="list" class="list"></div></section></div></main>
 <dialog id="confirm"><h2 id="confirmTitle">Konfirmasi</h2><p id="confirmText"></p><div class="row"><button id="cancel" class="secondary">Batal</button><button id="confirmYes" class="danger">Lanjutkan</button></div></dialog>
 <script>
@@ -24,7 +24,7 @@ async function api(action,body={}){
  if(!res.ok||!data.ok){const e=new Error(data.error||'HTTP '+res.status);e.status=res.status;throw e;}return data;
 }
 function logOut(){version++;secret='';records=[];el('key').value='';el('code').textContent='';el('activation').hidden=true;el('manager').hidden=true;el('login').hidden=false;el('list').replaceChildren();say('');}
-function showCode(data){el('activation').hidden=false;el('code').textContent=data.code;el('expires').textContent='Berlaku sampai '+displayDate(data.expires)+' · sekali pakai';el('activation').scrollIntoView({behavior:'smooth',block:'nearest'});}
+function showCode(data){el('activation').hidden=false;el('code').textContent=data.code;el('expires').textContent='Batas pemasangan pertama: '+displayDate(data.expires)+' · sekali pakai';el('activation').scrollIntoView({behavior:'smooth',block:'nearest'});}
 function ask(title,message,fn){pendingAction=fn;el('confirmTitle').textContent=title;el('confirmText').textContent=message;el('confirm').showModal();}
 function render(){
  el('total').textContent=records.length;el('online').textContent=records.filter(t=>t.online).length;el('remotes').textContent=records.reduce((n,t)=>n+t.devices.length,0);
@@ -33,6 +33,7 @@ function render(){
  records.forEach(t=>{
   const card=createEl('article',null);const head=createEl('div',null,'row');head.append(createEl('h3',t.name),createEl('span',!t.enabled?'Dinonaktifkan':t.online?'Online':t.active?'Offline':'Belum aktif',t.online?'badge online':'badge'));card.append(head);
   card.append(createEl('p','Kontak terakhir: '+displayDate(t.lastSeen),'muted'));
+  if(t.active&&t.enabled)card.append(createEl('p','Aktivasi permanen · tanpa batas waktu','muted'));
   if(t.activationExpires)card.append(createEl('p','Kode sebelumnya berlaku hingga '+displayDate(t.activationExpires),'muted'));
   const controls=createEl('div',null,'actions');
   controls.append(actionButton('Kode pengganti','secondary',()=>ask('Ganti kode aktivasi?','Akses TV dan remot lama dicabut. Jadwal dan data lokal TV tidak dihapus.',()=>mutate('rotate',{id:t.id},true))),actionButton('Nonaktifkan','danger',()=>ask('Nonaktifkan TV?','TV tetap berfungsi secara lokal, tetapi koneksi Internet untuk unit ini dihentikan.',()=>mutate('disable',{id:t.id}))),actionButton('Hapus daftar','danger',()=>ask('Hapus dari daftar?','Akses TV dan seluruh remot dicabut. Data dalam aplikasi TV tidak dihapus.',()=>mutate('remove',{id:t.id}))));

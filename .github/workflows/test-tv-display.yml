@@ -2,10 +2,11 @@ name: TV display regression
 on:
   workflow_dispatch:
   push:
-    branches: [main, development/modern-online]
+    branches: [main, development/modern-online, feature/ramadan-v1]
     paths:
       - 'app/src/main/assets/**'
       - 'tests/tv-display-browser.cjs'
+      - 'tests/ramadan-browser.cjs'
       - '.github/workflows/test-tv-display.yml'
 permissions:
   contents: read
@@ -22,7 +23,9 @@ jobs:
         run: |
           if ! test -x /usr/bin/google-chrome; then npx playwright install --with-deps chromium; fi
       - name: Test real TV page at four resolutions
-        run: node tests/tv-display-browser.cjs
+        run: |
+          node tests/tv-display-browser.cjs
+          node tests/ramadan-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

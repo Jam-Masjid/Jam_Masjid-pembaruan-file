@@ -36,7 +36,7 @@ class CloudSync(private val activity: Activity, private val server: LocalServer)
         "infoSlideDuration", "fridayMode", "youtube", "backgroundUrl", "scheduleMode", "latitude",
         "longitude", "timezone", "hijriOffset", "times", "iq", "offsets", "kasAwal", "kasMasuk",
         "kasKeluar", "kasNote", "barangTinggal", "barangInfo", "kehilanganList", "kehilanganInfo", "refreshNonce",
-        "kasPeriode", "kasRincianMasuk", "kasRincianKeluar", "donasiRekening", "donasiNote", "nasihatJudul", "nasihatIsi", "nasihatSumber", "infoLayout", "kajianAgenda")
+        "kasPeriode", "kasRincianMasuk", "kasRincianKeluar", "donasiRekening", "donasiNote", "nasihatJudul", "nasihatIsi", "nasihatSumber", "infoLayout", "kajianAgenda", "ramadanPlan")
 
     fun start() { executor.scheduleWithFixedDelay({ sync() }, 0, 15, TimeUnit.SECONDS) }
     fun stop() { executor.shutdownNow() }

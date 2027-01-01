@@ -6,6 +6,7 @@
 
   const defaults = {
     displayMode: 'background',
+    ramadanPlan: '',
     infoLayout: 'panel',
     kajianAgenda: '',
     frameStyle: 'classic',
@@ -211,7 +212,7 @@
       const res = await fetch('/api/config', {
         method: 'POST',
         headers: apiHeaders(),
-        body: JSON.stringify(payload)
+        body: JSON.stringify(Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'ramadanPlan' && key !== 'ramadanVersion')))
       });
       if (res.ok) {
         const json = await res.json();
@@ -506,12 +507,18 @@
     return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
   }
 
-  function effectiveTimes(now = new Date()) {
+  function regularTimes(now = new Date()) {
     let base = cfg.times;
     if (cfg.scheduleMode === 'auto' && !isNaN(Number(cfg.latitude)) && !isNaN(Number(cfg.longitude))) {
       base = calculatePrayerTimes(now, Number(cfg.latitude), Number(cfg.longitude), Number(cfg.timezone || 7));
     }
     return base.map((t, i) => adjust(t, cfg.offsets?.[i] || 0));
+  }
+
+  function effectiveTimes(now = new Date()) {
+    const base = regularTimes(now);
+    const row = window.MasjidRamadan?.row(cfg, now);
+    return row ? window.MasjidRamadanCore.prayers(row, base) : base;
   }
 
   function renderTimes(now = new Date()) {
@@ -797,7 +804,7 @@
     el('videoStage').hidden = !videoActive;
     infoStage.hidden = mode !== 'info';
     ytStage.hidden = !embedUrl;
-    el('clockStage').hidden = videoActive || mode === 'info' || !!embedUrl;
+    el('clockStage').hidden = videoActive || mode === 'info' || mode === 'ramadan' || !!embedUrl;
     el('screen').dataset.stage = el('clockStage').hidden ? 'media' : 'clock';
     updateInfoLayout();
     if (embedUrl) {
@@ -835,7 +842,16 @@
     }
   }
 
-  function setupDisplayMode() {
+  function setupDisplayMode(now = new Date()) {
+    const seasonal = window.MasjidRamadan?.active(cfg, now) === true;
+    if (seasonal) {
+      if (configuredMode !== 'ramadan') {
+        clearTimeout(autoTimer); autoTimer = null;
+        configuredMode = 'ramadan';
+        applyStageMode('ramadan');
+      }
+      return;
+    }
     const next = ['background', 'info', 'youtube', 'video', 'auto'].includes(cfg.displayMode) ? cfg.displayMode : 'background';
     if (configuredMode !== next) {
       clearTimeout(autoTimer);
@@ -926,6 +942,8 @@
   // --- DETAK JAM REAL-TIME ---
   function tick() {
     const now = new Date();
+    if ((window.MasjidRamadan?.active(cfg, now) === true) !== (configuredMode === 'ramadan')) setupDisplayMode(now);
+    window.MasjidRamadan?.render(cfg, now, regularTimes);
     const two = n => String(n).padStart(2, '0');
     el('digitalHours').textContent = two(now.getHours()) + ':' + two(now.getMinutes());
     el('digitalSeconds').textContent = two(now.getSeconds());
@@ -1178,6 +1196,7 @@
 
     el('openAdminBtn')?.addEventListener('click', () => openAdminPanel(true));
     el('fullInfoAdminBtn')?.addEventListener('click', () => openAdminPanel(true));
+    el('ramadanAdminBtn')?.addEventListener('click', () => openAdminPanel(true));
     el('backToScreenBtn')?.addEventListener('click', closeAdminPanel);
 
     el('updatePinBtn')?.addEventListener('click', async () => {

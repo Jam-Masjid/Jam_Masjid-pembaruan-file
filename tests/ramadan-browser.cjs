@@ -53,7 +53,7 @@ const banner=path.resolve(__dirname,'../app/src/main/res/drawable-xhdpi/banner.p
  assert.ok(await page.locator('#iqomahOverlay').isVisible());
  assert.ok(await page.evaluate(()=>!!document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('#iqomahOverlay')));
  plan.enabled=false;cfg.ramadanPlan=JSON.stringify(plan);cfg.updatedAt++;await page.evaluate(()=>window.syncFromServer(true));await page.clock.runFor(1100);
- assert.ok(!(await page.locator('#ramadanStage').isVisible()));assert.ok(await page.locator('#clockStage').isVisible());
+ assert.ok(!(await page.locator('#ramadanStage').isVisible()));assert.equal(await page.locator('#screen').getAttribute('data-stage'),'clock');assert.ok(await page.locator('.analog-clock-wrap').isVisible());
  await page.setViewportSize({width:390,height:844});await page.goto(origin+'/remote?pin=1234');
  await page.clock.runFor(2000);await page.waitForFunction(()=>document.body.dataset.ready==='true');
  await page.locator('[data-open-topic="ramadan"]').click();await page.locator('#ram_local_load').click();

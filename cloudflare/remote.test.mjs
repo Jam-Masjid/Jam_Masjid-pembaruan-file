@@ -277,3 +277,25 @@ test('Ramadan editor refuses an older TV rather than writing unsupported fields'
  assert.equal(f.get('ram_online_form').hidden,true);assert.match(f.get('ram_online_status').textContent,/Perbarui APK TV/);
  assert.equal(f.calls.some(c=>c.url.endsWith('/remote/update')),false);
 });
+
+
+test('automatic whole-month reset preserves tarawih, event, image and legacy settings',async()=>{
+ const p=JSON.parse(JSON.stringify(Array.from({length:30},()=>({times:Array(8).fill(''),name:'',theme:'',kind:'Kultum Tarawih',eventTime:'',photo:'',photoType:'portrait'}))));
+ p[0].times=['04:12','04:22','05:40','12:01','15:10','18:05','19:15','19:35'];
+ p[0].name='Ustadz Uji';p[0].eventTime='20:00';p[0].photo='a'.repeat(32)+'.jpg';p[29].times[0]='04:10';
+ const raw=JSON.stringify({enabled:true,start:'2027-02-08',days:30,mode:'calendar',duration:15,countdown:true,imsakOffset:10,rows:p});
+ const f=fixture({base:BASE,secret:SECRET},{config:{configVersion:2,ramadanVersion:1,ramadanPlan:raw}});
+ await settle();await vm.runInContext("ramLoad('online')",f.ctx);
+ f.ctx.confirm=()=>false;vm.runInContext("ramAutoMonth('online')",f.ctx);
+ assert.equal(f.get('ram_online_time0').value,'04:12');
+ f.ctx.confirm=()=>true;vm.runInContext("ramAutoMonth('online')",f.ctx);
+ assert.equal(f.get('ram_online_time0').value,'');
+ assert.equal(f.get('ram_online_time7').value,'19:35');
+ await vm.runInContext("ramSave('online')",f.ctx);
+ const body=JSON.parse(f.calls.filter(c=>c.url.endsWith('/remote/update')).at(-1).options.body);
+ assert.deepEqual(Object.keys(body.patch),['ramadanPlan']);
+ const result=JSON.parse(body.patch.ramadanPlan);
+ assert.ok(result.rows.every(r=>r.times.slice(0,7).every(t=>t==='')));
+ assert.equal(result.rows[0].times[7],'19:35');
+ assert.equal(result.rows[0].photo,p[0].photo);assert.equal(result.rows[0].name,p[0].name);assert.equal(result.rows[0].eventTime,p[0].eventTime);
+});

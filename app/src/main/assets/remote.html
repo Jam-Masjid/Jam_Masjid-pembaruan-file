@@ -337,12 +337,12 @@ body[data-current-topic="home"] .action-dock,body[data-current-topic="koneksi"] 
  <label class="ram-check"><input type="checkbox" id="ram_online_enabled"> Aktifkan Mode Ramadan</label>
  <div class="grid-2"><div><label for="ram_online_start">Tanggal 1 Ramadan</label><input type="date" min="2000-01-01" max="2099-12-01" id="ram_online_start" onchange="ramChangeDates('online')"></div>
  <div><label for="ram_online_days">Jumlah hari</label><select id="ram_online_days" onchange="ramChangeDates('online')"><option>30</option><option>29</option></select></div></div>
- <label for="ram_online_mode">Tampilan TV</label><select id="ram_online_mode"><option value="combined">Jadwal imsakiyah + foto ustadz</option><option value="schedule">Jadwal harian layar penuh</option><option value="poster">Poster / kajian layar penuh</option><option value="alternate">Jadwal dan poster bergantian</option><option value="calendar">Kalender sebulan (10 hari per halaman)</option></select>
+ <label for="ram_online_mode">Tampilan TV</label><select id="ram_online_mode"><option value="combined">Jadwal imsakiyah + foto ustadz</option><option value="schedule">Jadwal harian layar penuh</option><option value="poster">Poster / kajian layar penuh</option><option value="alternate">Jadwal dan poster bergantian</option><option value="calendar">Tabel imsakiyah sebulan penuh</option></select>
  <div class="grid-2"><div><label for="ram_online_duration">Durasi per tayangan (detik)</label><input type="number" min="5" max="120" id="ram_online_duration"></div>
  <div><label for="ram_online_imsakOffset">Imsak (menit sebelum Subuh)</label><input type="number" min="5" max="30" id="ram_online_imsakOffset"></div></div>
  <label class="ram-check"><input type="checkbox" id="ram_online_countdown"> Tampilkan hitung mundur imsak / berbuka</label>
  <hr><h2>Jadwal per hari</h2><label for="ram_online_day">Pilih hari Ramadan</label><select id="ram_online_day" onchange="ramChangeDay('online')"></select>
- <p>Kosongkan waktu untuk mengikuti perhitungan jadwal salat TV sesuai lokasi dan koreksinya. Isian manual berlaku hanya selama Mode Ramadan; iqamah tetap memakai aturan lama. Tarawih diisi manual. Periksa waktu dengan jadwal resmi setempat.</p>
+ <p>Tidak perlu mengisi 30 hari satu per satu. Jika Jadwal Salat TV memakai mode Otomatis, waktu kosong dihitung untuk setiap tanggal menurut koordinat, zona waktu dan koreksi TV. Pilihan manual TV tetap dihormati. Imsak mengikuti Subuh dan interval di atas, Tarawih diisi manual. Dhuha pada tabel dihitung dari Terbit. Cocokkan dengan jadwal resmi setempat.</p><button type="button" class="secondary" id="ram_online_auto" onclick="ramAutoMonth('online')">Ikuti jadwal TV untuk semua hari</button>
  <div class="grid-2"><div><label for="ram_online_time0">Imsak</label><input type="time" id="ram_online_time0"></div><div><label for="ram_online_time1">Subuh</label><input type="time" id="ram_online_time1"></div><div><label for="ram_online_time2">Terbit</label><input type="time" id="ram_online_time2"></div><div><label for="ram_online_time3">Dzuhur</label><input type="time" id="ram_online_time3"></div><div><label for="ram_online_time4">Asar</label><input type="time" id="ram_online_time4"></div><div><label for="ram_online_time5">Maghrib / berbuka</label><input type="time" id="ram_online_time5"></div><div><label for="ram_online_time6">Isya</label><input type="time" id="ram_online_time6"></div><div><label for="ram_online_time7">Tarawih</label><input type="time" id="ram_online_time7"></div></div><hr><h2>Pengajian &amp; kultum</h2>
  <label for="ram_online_kind">Jenis kegiatan</label><select id="ram_online_kind"><option>Kultum Tarawih</option><option>Kajian Subuh</option><option>Kajian menjelang berbuka</option><option>Pengajian</option><option>Lainnya</option></select>
  <label for="ram_online_name">Nama ustadz</label><input id="ram_online_name" maxlength="80">
@@ -501,12 +501,12 @@ Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
  <label class="ram-check"><input type="checkbox" id="ram_local_enabled"> Aktifkan Mode Ramadan</label>
  <div class="grid-2"><div><label for="ram_local_start">Tanggal 1 Ramadan</label><input type="date" min="2000-01-01" max="2099-12-01" id="ram_local_start" onchange="ramChangeDates('local')"></div>
  <div><label for="ram_local_days">Jumlah hari</label><select id="ram_local_days" onchange="ramChangeDates('local')"><option>30</option><option>29</option></select></div></div>
- <label for="ram_local_mode">Tampilan TV</label><select id="ram_local_mode"><option value="combined">Jadwal imsakiyah + foto ustadz</option><option value="schedule">Jadwal harian layar penuh</option><option value="poster">Poster / kajian layar penuh</option><option value="alternate">Jadwal dan poster bergantian</option><option value="calendar">Kalender sebulan (10 hari per halaman)</option></select>
+ <label for="ram_local_mode">Tampilan TV</label><select id="ram_local_mode"><option value="combined">Jadwal imsakiyah + foto ustadz</option><option value="schedule">Jadwal harian layar penuh</option><option value="poster">Poster / kajian layar penuh</option><option value="alternate">Jadwal dan poster bergantian</option><option value="calendar">Tabel imsakiyah sebulan penuh</option></select>
  <div class="grid-2"><div><label for="ram_local_duration">Durasi per tayangan (detik)</label><input type="number" min="5" max="120" id="ram_local_duration"></div>
  <div><label for="ram_local_imsakOffset">Imsak (menit sebelum Subuh)</label><input type="number" min="5" max="30" id="ram_local_imsakOffset"></div></div>
  <label class="ram-check"><input type="checkbox" id="ram_local_countdown"> Tampilkan hitung mundur imsak / berbuka</label>
  <hr><h2>Jadwal per hari</h2><label for="ram_local_day">Pilih hari Ramadan</label><select id="ram_local_day" onchange="ramChangeDay('local')"></select>
- <p>Kosongkan waktu untuk mengikuti perhitungan jadwal salat TV sesuai lokasi dan koreksinya. Isian manual berlaku hanya selama Mode Ramadan; iqamah tetap memakai aturan lama. Tarawih diisi manual. Periksa waktu dengan jadwal resmi setempat.</p>
+ <p>Tidak perlu mengisi 30 hari satu per satu. Jika Jadwal Salat TV memakai mode Otomatis, waktu kosong dihitung untuk setiap tanggal menurut koordinat, zona waktu dan koreksi TV. Pilihan manual TV tetap dihormati. Imsak mengikuti Subuh dan interval di atas, Tarawih diisi manual. Dhuha pada tabel dihitung dari Terbit. Cocokkan dengan jadwal resmi setempat.</p><button type="button" class="secondary" id="ram_local_auto" onclick="ramAutoMonth('local')">Ikuti jadwal TV untuk semua hari</button>
  <div class="grid-2"><div><label for="ram_local_time0">Imsak</label><input type="time" id="ram_local_time0"></div><div><label for="ram_local_time1">Subuh</label><input type="time" id="ram_local_time1"></div><div><label for="ram_local_time2">Terbit</label><input type="time" id="ram_local_time2"></div><div><label for="ram_local_time3">Dzuhur</label><input type="time" id="ram_local_time3"></div><div><label for="ram_local_time4">Asar</label><input type="time" id="ram_local_time4"></div><div><label for="ram_local_time5">Maghrib / berbuka</label><input type="time" id="ram_local_time5"></div><div><label for="ram_local_time6">Isya</label><input type="time" id="ram_local_time6"></div><div><label for="ram_local_time7">Tarawih</label><input type="time" id="ram_local_time7"></div></div><hr><h2>Pengajian &amp; kultum</h2>
  <label for="ram_local_kind">Jenis kegiatan</label><select id="ram_local_kind"><option>Kultum Tarawih</option><option>Kajian Subuh</option><option>Kajian menjelang berbuka</option><option>Pengajian</option><option>Lainnya</option></select>
  <label for="ram_local_name">Nama ustadz</label><input id="ram_local_name" maxlength="80">
@@ -2049,6 +2049,14 @@ async function ramLoad(mode){
       old?.sent&&data.applied?.id===old.sent?'Terkonfirmasi — TV telah menyimpan jadwal Ramadan.':'Jadwal TV berhasil dimuat. Ubah sesuai ketetapan takmir.');
   }catch(e){ramadanDrafts[mode]=null;ramMsg(mode,e.message);}
   finally{ramField(mode,'load').disabled=false;}
+}
+function ramAutoMonth(mode){
+  const d=ramadanDrafts[mode];if(!d||d.busy||d.pending)return;
+  ramSaveRow(mode);
+  if(d.plan.rows.some(r=>r.times.slice(0,7).some(Boolean))&&!confirm('Kosongkan koreksi Imsak hingga Isya untuk semua hari agar mengikuti jadwal TV? Jam Tarawih, pengajian dan foto tetap tersimpan.'))return;
+  for(const r of d.plan.rows)r.times.fill('',0,7);
+  ramShowRow(mode);
+  ramMsg(mode,'Jadwal Imsak sampai Isya mengikuti TV untuk semua hari. Simpan ke TV. Aktifkan mode Otomatis di menu Jadwal Salat bila menghendaki hisab per tanggal.');
 }
 function ramChangeDay(mode){
   const d=ramadanDrafts[mode];if(!d||d.busy)return;

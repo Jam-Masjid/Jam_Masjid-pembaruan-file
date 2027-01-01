@@ -33,3 +33,34 @@
 #ramadanStage thead{color:#e4c78d;font-size:clamp(9px,1.12vw,22px)}
 #ramadanStage .ram-today{background:#bca16b;color:#092c26;font-weight:bold}
 #ramadanStage .ram-calendar small{color:#dfd9bc;text-align:right;font-size:clamp(9px,1vw,18px);padding-top:.6vh}
+
+
+/* Full-month imsakiyah poster: 15 + 15 days on landscape TVs, stacked in portrait.
+   Scoped to the seasonal calendar; all other frames/modes retain their old CSS. */
+#ramadanStage[data-ramadan-mode="calendar"]{background:radial-gradient(ellipse at 0 0,#e6e0c9 0,transparent 40%),#f8f5e9;color:#183e32;border-color:#b39456;gap:.8vh;padding:1.2vh 1.35vw}
+#ramadanStage[data-ramadan-mode="calendar"] .ram-header{padding-bottom:.55vh;border-color:#b39456;gap:1vw}
+#ramadanStage[data-ramadan-mode="calendar"] .ram-eyebrow{display:block;color:#8a7139;font-size:clamp(8px,1vw,18px);letter-spacing:.09em}
+#ramadanStage[data-ramadan-mode="calendar"] #ramadanName{color:#123d32;max-width:80vw;font-size:clamp(16px,2.5vw,48px);line-height:1.05}
+#ramadanStage[data-ramadan-mode="calendar"] #ramadanDate{display:block;color:#355b4b;font-size:clamp(9px,1.18vw,22px);line-height:1.15}
+#ramadanStage[data-ramadan-mode="calendar"] #ramadanClock{font-size:clamp(17px,2.5vw,48px);color:#234b3c}
+#ramadanStage[data-ramadan-mode="calendar"] #ramadanContent{gap:0}
+#ramadanStage .ram-month{gap:.55vh}
+#ramadanStage .ram-month-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8vw;flex:1;min-height:0}
+#ramadanStage .ram-month table{height:100%;width:100%;font-size:clamp(7px,1.06vw,24px);line-height:1.1;color:#183e32;border:1px solid #a1b0a1;background:#fffdf6}
+#ramadanStage .ram-month .ram-col-day{width:5.5%}
+#ramadanStage .ram-month .ram-col-date{width:15.5%}
+#ramadanStage .ram-month thead{background:#164d3e;color:#fff9e7;font-size:clamp(6.5px,.89vw,20px)}
+#ramadanStage .ram-month th,#ramadanStage .ram-month td{padding:.12vh .03vw;vertical-align:middle;border:1px solid #a2b4a6;white-space:nowrap}
+#ramadanStage .ram-month tbody tr:nth-child(even){background:#edf1e8}
+#ramadanStage .ram-month tbody .ram-emphasis{font-weight:750;color:#123d32;background:#dfeadd}
+#ramadanStage .ram-month tbody tr.ram-today>th,#ramadanStage .ram-month tbody tr.ram-today>td{background:#e4ca8a;color:#17372e;font-weight:800}
+#ramadanStage .ram-month-note{display:flex;justify-content:space-between;align-items:center;gap:1vw;font-size:clamp(7px,.93vw,19px);line-height:1.15;color:#526752;flex:none}
+#ramadanStage[data-ramadan-mode="calendar"] #ramadanCountdown{background:#164d3e;color:#fdf5da;padding:.3vh 1vw;gap:1.2vw}
+#ramadanStage[data-ramadan-mode="calendar"] #ramadanRemaining{font-size:clamp(14px,1.9vw,38px)}
+#ramadanStage[data-ramadan-mode="calendar"] #ramadanNext{font-size:clamp(9px,1.2vw,25px)}
+@media (orientation:portrait){
+  #ramadanStage .ram-month-tables{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:.5vh}
+  #ramadanStage .ram-month table{font-size:clamp(7px,1.9vw,26px)}
+  #ramadanStage .ram-month thead{font-size:clamp(7px,1.65vw,22px)}
+  #ramadanStage .ram-month-note{flex-wrap:wrap;font-size:clamp(8px,1.7vw,18px);gap:.15vh}
+}

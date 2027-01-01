@@ -263,7 +263,7 @@
   };
 
   // --- PERHITUNGAN HISAB WAKTU SALAT OTOMATIS (KEMENAG RI: SUBUH 20°, ISYA 18°) ---
-  function calculatePrayerTimes(dateObj, lat, lng, tz) {
+  function calculatePrayerTimes(dateObj, lat, lng, tz, includeDhuha = false) {
     const D2R = Math.PI / 180;
     const R2D = 180 / Math.PI;
     const fixAngle = (a) => a - 360 * Math.floor(a / 360);
@@ -321,6 +321,8 @@
     const isha = sunAngleTime(18, 18 / 24, false);
 
     const raw = [fajr, sunrise, dhuhr, asr, maghrib, isha];
+    // Only requested by the optional Ramadan calendar; regular salat remains six values.
+    if (includeDhuha) raw.push(sunAngleTime(-4.5, 7 / 24, true));
     return raw.map((t) => {
       const local = fixHour(t + tz - lng / 15);
       const totalMins = Math.round(local * 60);
@@ -513,6 +515,17 @@
       base = calculatePrayerTimes(now, Number(cfg.latitude), Number(cfg.longitude), Number(cfg.timezone || 7));
     }
     return base.map((t, i) => adjust(t, cfg.offsets?.[i] || 0));
+  }
+
+  // Derive Dhuha from the solar interval (altitude +4°30′) and the actual
+  // Terbit shown in the Ramadan plan, including any manual correction.
+  function ramadanDhuha(date, displayedSunrise) {
+    const lat = Number(cfg.latitude), lng = Number(cfg.longitude), tz = Number(cfg.timezone || 7);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || !Number.isFinite(tz)) return '—';
+    const times = calculatePrayerTimes(date, lat, lng, tz, true);
+    const interval = (timeToMinutes(times[6]) - timeToMinutes(times[1]) + 1440) % 1440;
+    if (interval < 1 || interval > 180) return '—';
+    return adjust(displayedSunrise, interval);
   }
 
   function effectiveTimes(now = new Date()) {
@@ -943,7 +956,7 @@
   function tick() {
     const now = new Date();
     if ((window.MasjidRamadan?.active(cfg, now) === true) !== (configuredMode === 'ramadan')) setupDisplayMode(now);
-    window.MasjidRamadan?.render(cfg, now, regularTimes);
+    window.MasjidRamadan?.render(cfg, now, regularTimes, ramadanDhuha);
     const two = n => String(n).padStart(2, '0');
     el('digitalHours').textContent = two(now.getHours()) + ':' + two(now.getMinutes());
     el('digitalSeconds').textContent = two(now.getSeconds());

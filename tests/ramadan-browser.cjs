@@ -9,6 +9,7 @@ const banner=path.resolve(__dirname,'../app/src/main/res/drawable-xhdpi/banner.p
 (async()=>{
  const launch={headless:true,args:['--no-sandbox']};
  if(fs.existsSync('/usr/bin/google-chrome'))launch.executablePath='/usr/bin/google-chrome';
+ else if(fs.existsSync('/usr/bin/chromium'))launch.executablePath='/usr/bin/chromium';
  const browser=await chromium.launch(launch);
  const errors=[];
  try{
@@ -44,9 +45,36 @@ const banner=path.resolve(__dirname,'../app/src/main/res/drawable-xhdpi/banner.p
     assert.equal(await page.locator('#ramadanStage').getAttribute('data-ramadan-mode'),m);
     const state=await page.locator('#ramadanStage').evaluate(e=>({width:e.clientWidth,height:e.clientHeight,sw:e.scrollWidth,sh:e.scrollHeight,topmost:!!document.elementFromPoint(innerWidth/2,innerHeight/2)?.closest('#ramadanStage')}));
     assert.ok(state.topmost&&state.sw<=state.width+2&&state.sh<=state.height+2,JSON.stringify({w,h,m,state}));
+    if(m==='calendar'){
+      assert.equal(await page.locator('.ram-month tbody tr').count(),30);
+      assert.equal(await page.locator('.ram-month tbody .ram-today').count(),1);
+      assert.ok((await page.locator('.ram-month thead').first().innerText()).includes('Dhuha'));
+      assert.equal(await page.locator('.ram-month tbody tr').first().locator('td').count(),10);
+      assert.match(await page.locator('.ram-month tbody tr').first().locator('td').nth(4).textContent(),/^\d{2}:\d{2}$/);
+      const bounds=await page.locator('.ram-month').evaluate(e=>[...e.querySelectorAll('th,td')].filter(c=>c.scrollWidth>c.clientWidth+2||c.scrollHeight>c.clientHeight+2).map(c=>({text:c.textContent,w:c.clientWidth,sw:c.scrollWidth,h:c.clientHeight,sh:c.scrollHeight})));
+      assert.deepEqual(bounds,[],JSON.stringify({w,h,bounds}));
+    }
     if(w===1280)await page.screenshot({path:'display-test-screenshots/ramadan-'+m+'.png'});
   }
  }
+ // Actual astronomical calculation per calendar date; 29 days, manual correction
+ // and changes to masjid location must be reflected without changing the base schedule mode.
+ cfg.scheduleMode='auto';cfg.latitude=-6.18;cfg.longitude=106.82;cfg.timezone=7;
+ plan.days=29;plan.rows.pop();plan.rows[4].times[0]='04:01';
+ await page.setViewportSize({width:1280,height:720});await mode('calendar');
+ const first=page.locator('.ram-month tbody tr').first(),last=page.locator('.ram-month tbody tr').last();
+ assert.equal(await page.locator('.ram-month tbody tr').count(),29);
+ assert.notEqual(await first.locator('td').nth(6).textContent(),await last.locator('td').nth(6).textContent());
+ assert.equal(await page.locator('.ram-month tbody tr').nth(4).locator('td').nth(1).textContent(),'04:01');
+ const jakarta=await first.locator('td').nth(2).textContent();
+ cfg.latitude=-7.2575;cfg.longitude=112.7521;await mode('calendar');
+ assert.notEqual(await first.locator('td').nth(2).textContent(),jakarta);
+ await page.setViewportSize({width:720,height:1280});
+ await page.screenshot({path:'display-test-screenshots/ramadan-calendar-portrait.png'});
+ assert.equal(await page.locator('.ram-month tbody tr').count(),29);
+ assert.ok(await page.locator('#ramadanStage').evaluate(e=>e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
+ // restore legacy fixture for iqamah tests
+ plan.days=30;plan.rows.push(row());plan.rows[4].times[0]='';cfg.scheduleMode='manual';await page.setViewportSize({width:1280,height:720});
  await mode('alternate');assert.equal(await page.locator('#ramadanStage').getAttribute('data-ramadan-mode'),'schedule');
  await page.clock.runFor(5000);assert.equal(await page.locator('#ramadanStage').getAttribute('data-ramadan-mode'),'poster');
  await page.clock.setSystemTime(new Date('2027-02-08T18:00:00+07:00'));await page.clock.runFor(1100);
@@ -62,12 +90,18 @@ const banner=path.resolve(__dirname,'../app/src/main/res/drawable-xhdpi/banner.p
  await page.locator('#ram_local_day').selectOption('1');
  await page.locator('#ram_local_name').fill('Ustadz Uji');
  await page.locator('#ram_local_time0').fill('04:11');
+ await page.locator('#ram_local_time7').fill('19:45');
  await page.locator('#ram_local_file').setInputFiles(banner);
  await page.locator('#ram_local_photoState').filter({hasText:'diterima'}).waitFor();
  await page.locator('#ram_local_day').selectOption('0');await page.locator('#ram_local_day').selectOption('1');
  assert.equal(await page.locator('#ram_local_name').inputValue(),'Ustadz Uji');
+ page.once('dialog',d=>d.accept());await page.locator('#ram_local_auto').click();
+ assert.equal(await page.locator('#ram_local_time0').inputValue(),'');
+ assert.equal(await page.locator('#ram_local_time7').inputValue(),'19:45');
+ assert.equal(await page.locator('#ram_local_name').inputValue(),'Ustadz Uji');
+ await page.locator('#ram_local_mode').selectOption('calendar');
  await page.locator('#ram_local_form .ram-save').click();await page.locator('#ram_local_status').filter({hasText:'Tersimpan di TV'}).waitFor();
- const saved=JSON.parse(cfg.ramadanPlan);assert.equal(saved.rows[1].photo,'b'.repeat(32)+'.jpg');assert.equal(saved.rows[1].times[0],'04:11');
+ const saved=JSON.parse(cfg.ramadanPlan);assert.equal(saved.rows[1].photo,'b'.repeat(32)+'.jpg');assert.equal(saved.rows[1].times[0],'');assert.equal(saved.rows[1].times[7],'19:45');assert.equal(saved.mode,'calendar');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'display-test-screenshots/ramadan-remote.png',fullPage:true});
  assert.deepEqual(errors,[]);
  console.log('Ramadan: four display modes at four TV sizes, rotation, iqamah, restore, mobile calendar and photo upload.');

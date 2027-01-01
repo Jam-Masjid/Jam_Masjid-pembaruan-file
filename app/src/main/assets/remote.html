@@ -209,6 +209,11 @@
     .frame-thumb-serambi .thumb-prayers{left:auto;right:4%;top:26%;bottom:15%;height:auto;width:26%;grid-template-columns:1fr;grid-template-rows:repeat(6,1fr)}
     .frame-thumb-serambi .thumb-clock{left:4%;right:36%;color:#174c4a}
     .frame-thumb-serambi .thumb-ticker{background:#174c4a;opacity:1}
+[data-topic="ramadan"] .ram-check{display:flex;align-items:center;gap:10px;margin:14px 0;color:#16473a}
+[data-topic="ramadan"] .ram-check input{width:20px;height:20px;margin:0;accent-color:#0f775b}
+[data-topic="ramadan"] hr{border:0;border-top:1px solid #dce8dd;margin:18px 0}
+[data-topic="ramadan"] .ram-save{margin-top:18px;width:100%;background:#125b47;color:white}
+[data-topic="ramadan"] .ram-preview{display:block;max-width:100%;height:160px;object-fit:contain;margin:8px auto}
 </style>
 <style>
 /* Remote dashboard; editor and transport contracts remain identical. */
@@ -305,7 +310,7 @@ body[data-current-topic="home"] .action-dock,body[data-current-topic="koneksi"] 
     </nav>
     <section id="remoteHome" data-topic="home">
 <div class="overview"><div class="overview-heading"><span class="overview-kicker">TV MASJID</span><span id="dashConnection" class="dash-chip">Belum terhubung</span></div><h2 id="dashMosque">Hubungkan TV Anda</h2><p id="dashLocation">Pilih Wi-Fi lokal atau internet untuk mengelola TV.</p><div class="dash-preview" id="dashPreview"><div class="dash-screen"><span id="dashFrame">Pratinjau desain</span><strong id="dashMode">—</strong><div class="dash-prayers"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="preview-caption"><span>Pratinjau konfigurasi</span><span id="dashLayout">Bukan siaran langsung</span></div></div><button class="dash-connect" id="dashConnect" type="button" data-open-topic="koneksi">Pengaturan koneksi <span aria-hidden="true">›</span></button></div>
-<div class="menu-heading"><h2>Menu TV Masjid</h2></div><div class="menu-grid" id="remoteMenu"><button class="menu-tile" type="button" data-open-topic="tampilan"><span class="menu-icon tone-0" aria-hidden="true">▣</span><span>Tampilan TV</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="salat"><span class="menu-icon tone-1" aria-hidden="true">◷</span><span>Jadwal salat</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="pengumuman"><span class="menu-icon tone-2" aria-hidden="true">▤</span><span>Pengumuman</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="kajian"><span class="menu-icon tone-3" aria-hidden="true">▦</span><span>Pengajian</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="kas"><span class="menu-icon tone-0" aria-hidden="true">▥</span><span>Laporan kas</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="donasi"><span class="menu-icon tone-1" aria-hidden="true">◇</span><span>Donasi / QRIS</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="jumat"><span class="menu-icon tone-2" aria-hidden="true">◈</span><span>Petugas Jumat</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="agenda"><span class="menu-icon tone-3" aria-hidden="true">▧</span><span>Agenda</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="nasihat"><span class="menu-icon tone-0" aria-hidden="true">❝</span><span>Nasihat jamaah</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="media"><span class="menu-icon tone-1" aria-hidden="true">▷</span><span>Foto &amp; video</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="barang"><span class="menu-icon tone-2" aria-hidden="true">⌕</span><span>Barang hilang</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="masjid"><span class="menu-icon tone-3" aria-hidden="true">⌂</span><span>Identitas masjid</span><span class="chevron" aria-hidden="true">›</span></button></div></section><section id="editorTop" class="editor-top" hidden><button type="button" class="back-button" data-open-topic="home" aria-label="Kembali ke menu utama">‹</button><div><h2 id="editorTitle"></h2><p id="editorHint"></p></div></section><section class="card unavailable" id="topicUnavailable" hidden><h2>Pengaturan belum tersedia</h2><p id="unavailableText"></p><button type="button" data-open-topic="koneksi">Buka koneksi TV</button></section><section id="onlinePanel" hidden>
+<div class="menu-heading"><h2>Menu TV Masjid</h2></div><div class="menu-grid" id="remoteMenu"><button class="menu-tile" type="button" data-open-topic="tampilan"><span class="menu-icon tone-0" aria-hidden="true">▣</span><span>Tampilan TV</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="salat"><span class="menu-icon tone-1" aria-hidden="true">◷</span><span>Jadwal salat</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="pengumuman"><span class="menu-icon tone-2" aria-hidden="true">▤</span><span>Pengumuman</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="kajian"><span class="menu-icon tone-3" aria-hidden="true">▦</span><span>Pengajian</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="kas"><span class="menu-icon tone-0" aria-hidden="true">▥</span><span>Laporan kas</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="donasi"><span class="menu-icon tone-1" aria-hidden="true">◇</span><span>Donasi / QRIS</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="jumat"><span class="menu-icon tone-2" aria-hidden="true">◈</span><span>Petugas Jumat</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="agenda"><span class="menu-icon tone-3" aria-hidden="true">▧</span><span>Agenda</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="nasihat"><span class="menu-icon tone-0" aria-hidden="true">❝</span><span>Nasihat jamaah</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="media"><span class="menu-icon tone-1" aria-hidden="true">▷</span><span>Foto &amp; video</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="barang"><span class="menu-icon tone-2" aria-hidden="true">⌕</span><span>Barang hilang</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="masjid"><span class="menu-icon tone-3" aria-hidden="true">⌂</span><span>Identitas masjid</span><span class="chevron" aria-hidden="true">›</span></button><button class="menu-tile" type="button" data-open-topic="ramadan"><span class="menu-icon tone-1" aria-hidden="true">☾</span><span>Mode Ramadan</span><span class="chevron" aria-hidden="true">›</span></button></div></section><section id="editorTop" class="editor-top" hidden><button type="button" class="back-button" data-open-topic="home" aria-label="Kembali ke menu utama">‹</button><div><h2 id="editorTitle"></h2><p id="editorHint"></p></div></section><section class="card unavailable" id="topicUnavailable" hidden><h2>Pengaturan belum tersedia</h2><p id="unavailableText"></p><button type="button" data-open-topic="koneksi">Buka koneksi TV</button></section><section id="onlinePanel" hidden>
       <div class="card" data-topic="koneksi">
         <div class="cloud-status-line"><h2>Koneksi internet</h2><span id="cloudTV">Belum terhubung</span></div>
         <label for="cloudUrl">Alamat Worker HTTPS</label>
@@ -324,7 +329,27 @@ body[data-current-topic="home"] .action-dock,body[data-current-topic="koneksi"] 
         <div id="cloudMessage" class="status-box" role="status">Aktifkan TV, lalu pairing satu kali melalui Wi-Fi.</div>
       </div>
       <div id="cloudEditor" hidden>
-        <div id="cloudMosque" class="cloud-help" hidden=""></div>
+        <div id="cloudMosque" class="cloud-help" hidden=""></div><section class="card" data-topic="ramadan" id="ram_online_card">
+ <h2>Mode Ramadan</h2><p>Aktif hanya pada tanggal yang ditentukan takmir (29 atau 30 hari). Setelah periode selesai, TV kembali ke tampilan sebelumnya.</p>
+ <button id="ram_online_load" type="button" onclick="ramLoad('online')">Muat / cek konfirmasi jadwal TV</button>
+ <div id="ram_online_status" class="status-box" role="status">Muat jadwal dari TV terlebih dahulu.</div>
+ <div id="ram_online_form" hidden>
+ <label class="ram-check"><input type="checkbox" id="ram_online_enabled"> Aktifkan Mode Ramadan</label>
+ <div class="grid-2"><div><label for="ram_online_start">Tanggal 1 Ramadan</label><input type="date" min="2000-01-01" max="2099-12-01" id="ram_online_start" onchange="ramChangeDates('online')"></div>
+ <div><label for="ram_online_days">Jumlah hari</label><select id="ram_online_days" onchange="ramChangeDates('online')"><option>30</option><option>29</option></select></div></div>
+ <label for="ram_online_mode">Tampilan TV</label><select id="ram_online_mode"><option value="combined">Jadwal imsakiyah + foto ustadz</option><option value="schedule">Jadwal harian layar penuh</option><option value="poster">Poster / kajian layar penuh</option><option value="alternate">Jadwal dan poster bergantian</option><option value="calendar">Kalender sebulan (10 hari per halaman)</option></select>
+ <div class="grid-2"><div><label for="ram_online_duration">Durasi per tayangan (detik)</label><input type="number" min="5" max="120" id="ram_online_duration"></div>
+ <div><label for="ram_online_imsakOffset">Imsak (menit sebelum Subuh)</label><input type="number" min="5" max="30" id="ram_online_imsakOffset"></div></div>
+ <label class="ram-check"><input type="checkbox" id="ram_online_countdown"> Tampilkan hitung mundur imsak / berbuka</label>
+ <hr><h2>Jadwal per hari</h2><label for="ram_online_day">Pilih hari Ramadan</label><select id="ram_online_day" onchange="ramChangeDay('online')"></select>
+ <p>Kosongkan waktu untuk mengikuti perhitungan jadwal salat TV sesuai lokasi dan koreksinya. Isian manual berlaku hanya selama Mode Ramadan; iqamah tetap memakai aturan lama. Tarawih diisi manual. Periksa waktu dengan jadwal resmi setempat.</p>
+ <div class="grid-2"><div><label for="ram_online_time0">Imsak</label><input type="time" id="ram_online_time0"></div><div><label for="ram_online_time1">Subuh</label><input type="time" id="ram_online_time1"></div><div><label for="ram_online_time2">Terbit</label><input type="time" id="ram_online_time2"></div><div><label for="ram_online_time3">Dzuhur</label><input type="time" id="ram_online_time3"></div><div><label for="ram_online_time4">Asar</label><input type="time" id="ram_online_time4"></div><div><label for="ram_online_time5">Maghrib / berbuka</label><input type="time" id="ram_online_time5"></div><div><label for="ram_online_time6">Isya</label><input type="time" id="ram_online_time6"></div><div><label for="ram_online_time7">Tarawih</label><input type="time" id="ram_online_time7"></div></div><hr><h2>Pengajian &amp; kultum</h2>
+ <label for="ram_online_kind">Jenis kegiatan</label><select id="ram_online_kind"><option>Kultum Tarawih</option><option>Kajian Subuh</option><option>Kajian menjelang berbuka</option><option>Pengajian</option><option>Lainnya</option></select>
+ <label for="ram_online_name">Nama ustadz</label><input id="ram_online_name" maxlength="80">
+ <label for="ram_online_theme">Tema pengajian</label><input id="ram_online_theme" maxlength="120">
+ <label for="ram_online_eventTime">Jam pengajian / kultum</label><input type="time" id="ram_online_eventTime">
+ <label for="ram_online_photoType">Jenis gambar</label><select id="ram_online_photoType"><option value="portrait">Foto ustadz</option><option value="poster">Poster lengkap</option></select>
+ <p id="ram_online_photoState"></p><p>Upload dan penggantian gambar melalui Wi-Fi lokal. Pengaturan jadwal dapat dikirim melalui internet.</p><button type="button" class="secondary" data-go-local="ramadan">Buka Wi-Fi lokal</button><button class="ram-save" type="button" onclick="ramSave('online')">Simpan jadwal Ramadan ke TV</button></div></section>
         <section class="card" data-topic="pengumuman"><h2>Pengumuman &amp; teks berjalan</h2><label for="c_announcement">Pengumuman</label><textarea id="c_announcement" maxlength="6000" rows="5"></textarea>
         <label for="c_message">Teks berjalan</label><textarea id="c_message" maxlength="2000"></textarea>
         </section><section class="card" data-topic="agenda"><h2>Agenda &amp; laporan kegiatan</h2><label for="c_report">Laporan / informasi</label><textarea id="c_report" maxlength="6000" rows="4"></textarea>
@@ -468,7 +493,28 @@ Rabu | 19.30 | Ustadz ... | Fikih ibadah"></textarea>
         <div class="status-box" id="cloudDelivery" role="status">Belum ada perubahan dikirim.</div>
       </section></div>
     <section class="card local-only" data-topic="media"><h2>Media lokal</h2><p>Unggah foto dan video hanya melalui Wi-Fi yang sama dengan TV.</p><button type="button" class="secondary" data-go-local="media">Buka Wi-Fi lokal</button></section><section class="card local-only" data-topic="masjid"><h2>Media lokal</h2><p>Unggah atau ganti logo melalui Wi-Fi lokal.</p><button type="button" class="secondary" data-go-local="masjid">Buka Wi-Fi lokal</button></section><section class="card local-only" data-topic="kajian"><h2>Media lokal</h2><p>Unggah foto penceramah melalui Wi-Fi lokal.</p><button type="button" class="secondary" data-go-local="kajian">Buka Wi-Fi lokal</button></section><section class="card local-only" data-topic="donasi"><h2>Media lokal</h2><p>Unggah dan hapus gambar QRIS resmi melalui Wi-Fi lokal.</p><button type="button" class="secondary" data-go-local="donasi">Buka Wi-Fi lokal</button></section></section>
-    <section id="localPanel">
+    <section id="localPanel"><section class="card" data-topic="ramadan" id="ram_local_card">
+ <h2>Mode Ramadan</h2><p>Aktif hanya pada tanggal yang ditentukan takmir (29 atau 30 hari). Setelah periode selesai, TV kembali ke tampilan sebelumnya.</p>
+ <button id="ram_local_load" type="button" onclick="ramLoad('local')">Muat / cek konfirmasi jadwal TV</button>
+ <div id="ram_local_status" class="status-box" role="status">Muat jadwal dari TV terlebih dahulu.</div>
+ <div id="ram_local_form" hidden>
+ <label class="ram-check"><input type="checkbox" id="ram_local_enabled"> Aktifkan Mode Ramadan</label>
+ <div class="grid-2"><div><label for="ram_local_start">Tanggal 1 Ramadan</label><input type="date" min="2000-01-01" max="2099-12-01" id="ram_local_start" onchange="ramChangeDates('local')"></div>
+ <div><label for="ram_local_days">Jumlah hari</label><select id="ram_local_days" onchange="ramChangeDates('local')"><option>30</option><option>29</option></select></div></div>
+ <label for="ram_local_mode">Tampilan TV</label><select id="ram_local_mode"><option value="combined">Jadwal imsakiyah + foto ustadz</option><option value="schedule">Jadwal harian layar penuh</option><option value="poster">Poster / kajian layar penuh</option><option value="alternate">Jadwal dan poster bergantian</option><option value="calendar">Kalender sebulan (10 hari per halaman)</option></select>
+ <div class="grid-2"><div><label for="ram_local_duration">Durasi per tayangan (detik)</label><input type="number" min="5" max="120" id="ram_local_duration"></div>
+ <div><label for="ram_local_imsakOffset">Imsak (menit sebelum Subuh)</label><input type="number" min="5" max="30" id="ram_local_imsakOffset"></div></div>
+ <label class="ram-check"><input type="checkbox" id="ram_local_countdown"> Tampilkan hitung mundur imsak / berbuka</label>
+ <hr><h2>Jadwal per hari</h2><label for="ram_local_day">Pilih hari Ramadan</label><select id="ram_local_day" onchange="ramChangeDay('local')"></select>
+ <p>Kosongkan waktu untuk mengikuti perhitungan jadwal salat TV sesuai lokasi dan koreksinya. Isian manual berlaku hanya selama Mode Ramadan; iqamah tetap memakai aturan lama. Tarawih diisi manual. Periksa waktu dengan jadwal resmi setempat.</p>
+ <div class="grid-2"><div><label for="ram_local_time0">Imsak</label><input type="time" id="ram_local_time0"></div><div><label for="ram_local_time1">Subuh</label><input type="time" id="ram_local_time1"></div><div><label for="ram_local_time2">Terbit</label><input type="time" id="ram_local_time2"></div><div><label for="ram_local_time3">Dzuhur</label><input type="time" id="ram_local_time3"></div><div><label for="ram_local_time4">Asar</label><input type="time" id="ram_local_time4"></div><div><label for="ram_local_time5">Maghrib / berbuka</label><input type="time" id="ram_local_time5"></div><div><label for="ram_local_time6">Isya</label><input type="time" id="ram_local_time6"></div><div><label for="ram_local_time7">Tarawih</label><input type="time" id="ram_local_time7"></div></div><hr><h2>Pengajian &amp; kultum</h2>
+ <label for="ram_local_kind">Jenis kegiatan</label><select id="ram_local_kind"><option>Kultum Tarawih</option><option>Kajian Subuh</option><option>Kajian menjelang berbuka</option><option>Pengajian</option><option>Lainnya</option></select>
+ <label for="ram_local_name">Nama ustadz</label><input id="ram_local_name" maxlength="80">
+ <label for="ram_local_theme">Tema pengajian</label><input id="ram_local_theme" maxlength="120">
+ <label for="ram_local_eventTime">Jam pengajian / kultum</label><input type="time" id="ram_local_eventTime">
+ <label for="ram_local_photoType">Jenis gambar</label><select id="ram_local_photoType"><option value="portrait">Foto ustadz</option><option value="poster">Poster lengkap</option></select>
+ <p id="ram_local_photoState"></p><img id="ram_local_preview" class="ram-preview" alt="Pratinjau foto" hidden><label for="ram_local_file">Upload foto atau poster (Wi-Fi lokal)</label><input type="file" accept="image/*" id="ram_local_file" onchange="ramUpload()">
+ <button type="button" class="secondary" onclick="ramRemove('local')">Sembunyikan foto hari ini</button><button class="ram-save" type="button" onclick="ramSave('local')">Simpan jadwal Ramadan ke TV</button></div></section>
     <!-- KARTU PAIRING -->
     <div class="card" data-topic="koneksi">
       <h2>Hubungkan TV Masjid</h2>
@@ -1807,7 +1853,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
 /* Navigation is a presentation layer; it never changes credentials or sends settings. */
 (() => {
   if (!document.body || !document.querySelectorAll || typeof MutationObserver !== 'function') return;
-  const topics = {home:'Menu utama',koneksi:'Koneksi TV',tampilan:'Tampilan TV',salat:'Jadwal salat',pengumuman:'Pengumuman',kajian:'Pengajian',kas:'Laporan kas',donasi:'Donasi / QRIS',jumat:'Petugas Jumat',agenda:'Agenda & laporan',nasihat:'Nasihat jamaah',media:'Foto & video',barang:'Barang hilang / tertinggal',masjid:'Identitas masjid'};
+  const topics = {home:'Menu utama',koneksi:'Koneksi TV',tampilan:'Tampilan TV',salat:'Jadwal salat',pengumuman:'Pengumuman',kajian:'Pengajian',ramadan:'Mode Ramadan',kas:'Laporan kas',donasi:'Donasi / QRIS',jumat:'Petugas Jumat',agenda:'Agenda & laporan',nasihat:'Nasihat jamaah',media:'Foto & video',barang:'Barang hilang / tertinggal',masjid:'Identitas masjid'};
   let topic='home', queued=false;
   const by=id=>document.getElementById(id), body=document.body;
   const activeOnline=()=>!by('onlinePanel').hidden;
@@ -1833,7 +1879,7 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
     by('topicUnavailable').hidden=!empty;
     by('unavailableText').textContent=loaded?'Fitur ini memerlukan versi TV terbaru atau Wi-Fi lokal.':'Hubungkan dan muat data TV terlebih dahulu agar pengaturan lama tidak tertimpa.';
     // Never show the online save dock before a state snapshot is loaded.
-    document.querySelectorAll('.action-dock').forEach(n=>n.classList.toggle('topic-off',topic==='home'||topic==='koneksi'||empty||!loaded));
+    document.querySelectorAll('.action-dock').forEach(n=>n.classList.toggle('topic-off',topic==='home'||topic==='koneksi'||topic==='ramadan'||empty||!loaded));
   }
   function schedule(){if(!queued){queued=true;setTimeout(()=>{queued=false;refresh()},0)}}
   function open(name){
@@ -1853,6 +1899,216 @@ Masukkan PIN Pairing dari layar TV lalu klik Hubungkan & Pairing.`;
   }
   refresh();
 })();
+
+</script>
+<script>
+/* Ramadan v1: isolated calendar settings. No network or credentials. */
+(function(root){
+  'use strict';
+  const labels=['Imsak','Subuh','Terbit','Dzuhur','Asar','Maghrib / berbuka','Isya','Tarawih'];
+  const time=/^([01]\d|2[0-3]):[0-5]\d$/;
+  const photo=/^[a-f0-9]{32}\.jpg$/;
+  const modes=['combined','schedule','poster','alternate','calendar'];
+  const kinds=['Kultum Tarawih','Kajian Subuh','Kajian menjelang berbuka','Pengajian','Lainnya'];
+  const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  function dateAt(start,i=0){
+    if(typeof start!=='string'||!/^20\d{2}-\d{2}-\d{2}$/.test(start))return null;
+    const [y,m,d]=start.split('-').map(Number), v=new Date(y,m-1,d,12);
+    if(dateKey(v)!==start)return null;
+    v.setDate(v.getDate()+i); return v;
+  }
+  const blank=()=>({times:Array(8).fill(''),name:'',theme:'',kind:kinds[0],eventTime:'',photo:'',photoType:'portrait'});
+  const fresh=()=>({enabled:false,start:'',days:30,mode:'combined',duration:15,countdown:true,imsakOffset:10,rows:Array.from({length:30},blank)});
+  const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(v,k));
+  const text=(v,n)=>typeof v==='string'&&v.length<=n&&!/[\u0000-\u001f\u007f]/.test(v);
+  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  function parse(raw){
+    if(raw==='')return fresh();
+    if(typeof raw!=='string'||raw.length>20000)return null;
+    try {
+      if(encodeURIComponent(raw).replace(/%[0-9A-F]{2}/gi,'x').length>24000)return null;
+      const p=JSON.parse(raw);
+      if(!exact(p,['enabled','start','days','mode','duration','countdown','imsakOffset','rows'])||
+        typeof p.enabled!=='boolean'||typeof p.countdown!=='boolean'||!(p.start===''&&!p.enabled||dateAt(p.start))||
+        ![29,30].includes(p.days)||!modes.includes(p.mode)||!integer(p.duration,5,120)||!integer(p.imsakOffset,5,30)||
+        !Array.isArray(p.rows)||p.rows.length!==p.days)return null;
+      for(const r of p.rows){
+        if(!exact(r,['times','name','theme','kind','eventTime','photo','photoType'])||
+          !Array.isArray(r.times)||r.times.length!==8||!r.times.every(t=>typeof t==='string'&&(t===''||time.test(t)))||
+          !text(r.name,80)||!text(r.theme,120)||!kinds.includes(r.kind)||
+          typeof r.eventTime!=='string'||!(r.eventTime===''||time.test(r.eventTime))||
+          typeof r.photo!=='string'||!(r.photo===''||photo.test(r.photo))||!['portrait','poster'].includes(r.photoType))return null;
+      }
+      return p;
+    }catch(_){return null;}
+  }
+  function dayIndex(p,now){
+    if(!p||!p.enabled||!p.start)return -1;
+    const a=dateAt(p.start); if(!a)return -1;
+    const i=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/86400000);
+    return i>=0&&i<p.days?i:-1;
+  }
+  const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+  const formatMin=n=>{n=(n+1440)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};
+  function prayers(row,base){return base.map((t,i)=>row?.times[i+1]||t);}
+  function daily(p,row,base){
+    const v=prayers(row,base);
+    return [row.times[0]||formatMin(minutes(v[0])-p.imsakOffset),...v,row.times[7]||'—'];
+  }
+  function remaining(p,now,getBase){
+    const i=dayIndex(p,now);if(i<0||!p.countdown)return null;
+    for(let j=i;j<=Math.min(i+1,p.days-1);j++){
+      const d=dateAt(p.start,j),t=daily(p,p.rows[j],getBase(d));
+      const candidates=[[t[0],'Menuju imsak'],[t[5],'Menuju berbuka']].map(([value,label])=>{
+        const at=new Date(d);at.setHours(Math.floor(minutes(value)/60),minutes(value)%60,0,0);
+        return {label,seconds:Math.ceil((at-now)/1000)};
+      }).filter(x=>x.seconds>=0).sort((a,b)=>a.seconds-b.seconds);
+      if(candidates.length)return candidates[0];
+    }
+    return null;
+  }
+  root.MasjidRamadanCore={labels,kinds,modes,blank,fresh,parse,dateAt,dateKey,dayIndex,daily,prayers,remaining};
+})(typeof window==='undefined'?globalThis:window);
+
+</script>
+<script>
+/* Dedicated Ramadan editor: no changes to normal save payloads or pairing. */
+const ramadanDrafts={local:null,online:null};
+const ramCore=window.MasjidRamadanCore;
+function ramMsg(mode,message){el('ram_'+mode+'_status').textContent=message;}
+function ramTarget(mode){
+  if(mode==='online') {if(!cloudSession)throw Error('Hubungkan TV online terlebih dahulu.');return cloudSession;}
+  const base=getBaseUrl(),pin=getPin();
+  if(!base||!pin)throw Error('Hubungkan Wi-Fi dan PIN TV terlebih dahulu.');
+  return {base,pin};
+}
+function ramSameTarget(a,b){return a.base===b.base&&a.pin===b.pin&&a.secret===b.secret;}
+async function ramRead(mode,target){
+  if(mode==='online'){
+    const d=await cloudRequest(target,'/remote/state');
+    return {config:d.config,pending:d.pending,applied:d.applied};
+  }
+  const r=await timedFetch(target.base+'/api/config?t='+Date.now(),{headers:{'Content-Type':'application/json','X-Pairing-Pin':target.pin}});
+  if(!r.ok)throw Error('TV tidak dapat dihubungi (HTTP '+r.status+').');
+  return {config:await r.json()};
+}
+function ramField(mode,key){return el('ram_'+mode+'_'+key);}
+function ramSaveRow(mode){
+  const d=ramadanDrafts[mode];if(!d)return;
+  const r=d.plan.rows[d.index];
+  r.times=ramCore.labels.map((_,i)=>ramField(mode,'time'+i).value);
+  for(const k of ['name','theme','kind','eventTime','photoType'])r[k]=ramField(mode,k).value;
+}
+function ramShowRow(mode){
+  const d=ramadanDrafts[mode],p=d.plan,r=p.rows[d.index];
+  ramField(mode,'day').innerHTML=p.rows.map((_,i)=>{
+    const date=ramCore.dateAt(p.start,i);
+    return '<option value="'+i+'">'+(i+1)+' Ramadan'+(date?' · '+ramCore.dateKey(date):'')+'</option>';
+  }).join('');
+  ramField(mode,'day').value=String(d.index);
+  r.times.forEach((t,i)=>ramField(mode,'time'+i).value=t);
+  for(const k of ['name','theme','kind','eventTime','photoType'])ramField(mode,k).value=r[k];
+  ramField(mode,'photoState').textContent=r.photo?'Foto/poster tersimpan di TV.':'Belum ada foto/poster.';
+  const preview=ramField(mode,'preview');
+  if(preview){preview.hidden=true;preview.removeAttribute('src');}
+}
+function ramSetForm(mode){
+  const d=ramadanDrafts[mode],p=d.plan;
+  ramField(mode,'enabled').checked=p.enabled;
+  ramField(mode,'countdown').checked=p.countdown;
+  for(const k of ['start','days','mode','duration','imsakOffset'])ramField(mode,k).value=String(p[k]);
+  ramShowRow(mode);ramField(mode,'form').hidden=false;
+}
+function ramLock(mode,locked){
+  const d=ramadanDrafts[mode];if(d)d.busy=locked;
+  for(const input of ramField(mode,'form').querySelectorAll('input,select,button'))input.disabled=locked;
+  ramField(mode,'load').disabled=locked;
+}
+function ramCollect(mode){
+  const d=ramadanDrafts[mode],p=d.plan;ramSaveRow(mode);
+  p.enabled=ramField(mode,'enabled').checked;p.countdown=ramField(mode,'countdown').checked;
+  p.start=ramField(mode,'start').value;p.mode=ramField(mode,'mode').value;
+  p.duration=Number(ramField(mode,'duration').value);p.imsakOffset=Number(ramField(mode,'imsakOffset').value);
+  return p;
+}
+async function ramLoad(mode){
+  const old=ramadanDrafts[mode];if(old?.busy)return;
+  if(old&&!old.pending){
+    try{if(JSON.stringify(ramCollect(mode))!==old.initial&&!confirm('Buang perubahan Ramadan yang belum disimpan dan muat ulang dari TV?'))return;}catch(_){}
+  }
+  ramField(mode,'form').hidden=true;ramField(mode,'load').disabled=true;
+  try{
+    const target=ramTarget(mode),data=await ramRead(mode,target),cfg=data.config;
+    if(cfg?.ramadanVersion!==1||typeof cfg.ramadanPlan!=='string')throw Error('Perbarui APK TV'+(mode==='online'?' dan Cloudflare Worker':'')+' untuk Mode Ramadan.');
+    const p=ramCore.parse(cfg.ramadanPlan);if(!p)throw Error('Jadwal dari TV tidak valid.');
+    const waiting=mode==='online'&&!!data.pending;
+    ramadanDrafts[mode]={target,base:cfg.ramadanPlan,plan:p,index:0,initial:JSON.stringify(p),pending:waiting};
+    ramSetForm(mode);ramLock(mode,waiting);
+    if(waiting){ramField(mode,'load').disabled=false;ramadanDrafts[mode].busy=false;}
+    ramMsg(mode,waiting?'Ada perubahan menunggu TV. Tekan Muat / cek konfirmasi setelah TV online.':
+      old?.sent&&data.applied?.id===old.sent?'Terkonfirmasi — TV telah menyimpan jadwal Ramadan.':'Jadwal TV berhasil dimuat. Ubah sesuai ketetapan takmir.');
+  }catch(e){ramadanDrafts[mode]=null;ramMsg(mode,e.message);}
+  finally{ramField(mode,'load').disabled=false;}
+}
+function ramChangeDay(mode){
+  const d=ramadanDrafts[mode];if(!d||d.busy)return;
+  ramSaveRow(mode);d.index=Number(ramField(mode,'day').value);ramShowRow(mode);
+}
+function ramChangeDates(mode){
+  const d=ramadanDrafts[mode];if(!d||d.busy)return;
+  ramSaveRow(mode);const p=d.plan,days=Number(ramField(mode,'days').value);
+  if(days<p.days&&p.rows.slice(days).some(r=>JSON.stringify(r)!==JSON.stringify(ramCore.blank()))&&!confirm('Data hari ke-30 akan dihapus dari jadwal. Lanjutkan?')){
+    ramField(mode,'days').value=String(p.days);return;
+  }
+  while(p.rows.length<days)p.rows.push(ramCore.blank());
+  p.rows.length=days;p.days=days;p.start=ramField(mode,'start').value;
+  d.index=Math.min(d.index,days-1);ramShowRow(mode);
+}
+async function ramUpload(){
+  const mode='local',d=ramadanDrafts[mode],file=ramField(mode,'file').files?.[0];if(!d||!file||d.busy)return;
+  ramSaveRow(mode);ramLock(mode,true);
+  try{
+    const target=ramTarget(mode);if(!ramSameTarget(d.target,target))throw Error('TV berubah. Muat ulang jadwal.');
+    if(file.size>20*1024*1024)throw Error('Pilih foto maksimal 20 MB.');
+    let dataUrl=await fileToDataUrl(file,1400,'image/jpeg',0.86);
+    if(dataUrl.length>460000)dataUrl=await fileToDataUrl(file,1050,'image/jpeg',0.74);
+    if(dataUrl.length>460000)dataUrl=await fileToDataUrl(file,800,'image/jpeg',0.68);
+    if(dataUrl.length>460000)throw Error('Gambar terlalu besar.');
+    const r=await timedFetch(target.base+'/api/ramadan/photo',{method:'POST',headers:{'Content-Type':'application/json','X-Pairing-Pin':target.pin},body:JSON.stringify({dataUrl})},20000);
+    const result=await r.json();
+    if(!r.ok||!result.ok||!(/^[a-f0-9]{32}\.jpg$/).test(result.id))throw Error(result.error||'Foto gagal diunggah.');
+    d.plan.rows[d.index].photo=result.id;
+    ramField(mode,'photoState').textContent='Foto diterima TV; simpan jadwal untuk menampilkannya.';
+    const preview=ramField(mode,'preview');preview.src=dataUrl;preview.hidden=false;
+    ramMsg(mode,'Foto diunggah melalui Wi-Fi lokal. Simpan jadwal Ramadan.');
+  }catch(e){ramMsg(mode,e.message||'Gagal membaca foto.');}
+  finally{ramLock(mode,false);ramField(mode,'file').value='';}
+}
+function ramRemove(mode){
+  const d=ramadanDrafts[mode];if(!d||d.busy)return;
+  ramSaveRow(mode);d.plan.rows[d.index].photo='';ramShowRow(mode);
+  ramMsg(mode,'Foto disembunyikan setelah jadwal disimpan.');
+}
+async function ramSave(mode){
+  const d=ramadanDrafts[mode];if(!d||d.busy||d.pending)return;
+  const p=ramCollect(mode),raw=JSON.stringify(p);
+  if(!ramCore.parse(raw)){ramMsg(mode,'Periksa tanggal mulai, waktu, dan batas panjang teks.');return;}
+  if(raw===d.initial){ramMsg(mode,'Tidak ada perubahan.');return;}
+  ramLock(mode,true);
+  try{
+    const target=ramTarget(mode);if(!ramSameTarget(d.target,target))throw Error('TV berubah. Muat ulang jadwal.');
+    if(mode==='online'){
+      const res=await cloudRequest(target,'/remote/update',{base:{ramadanPlan:d.base},patch:{ramadanPlan:raw}});
+      d.sent=res.id;d.pending=true;
+      ramMsg(mode,'Masuk antrean Cloudflare, belum diterapkan. Tekan Muat / cek konfirmasi setelah TV online.');
+    }else{
+      const r=await timedFetch(target.base+'/api/ramadan/plan',{method:'POST',headers:{'Content-Type':'application/json','X-Pairing-Pin':target.pin},body:JSON.stringify({base:d.base,plan:raw})});
+      const res=await r.json();if(!r.ok||!res.ok)throw Error(res.error||'Gagal menyimpan jadwal.');
+      d.base=raw;d.initial=raw;ramMsg(mode,'Tersimpan di TV. Mode Ramadan '+(p.enabled?'aktif pada periode yang dipilih.':'nonaktif; jadwal tetap tersimpan.'));
+    }
+  }catch(e){ramMsg(mode,'Belum tersimpan: '+e.message);}
+  finally{ramLock(mode,!!d.pending);ramField(mode,'load').disabled=false;d.busy=false;}
+}
 
 </script>
 </body>

@@ -1,6 +1,7 @@
 import {registryAction,registryName,managedName,managedTV,normalizeCode,normalizeRemoteCode,digest} from './manager.mjs';
 import {managerPage} from './manager-page.mjs';
-const MAX_BODY = 65536;
+import '../app/src/main/assets/ramadan-core.js';
+const MAX_BODY = 114688; // bounded: includes seasonal plan and optimistic base
 const MAX_PAIRED = 20;
 const HASH = /^[a-f0-9]{64}$/;
 const sha256 = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), b => b.toString(16).padStart(2,'0')).join('');
@@ -19,8 +20,10 @@ const EXT_ENUM = {infoLayout:['panel','fullscreen'],scheduleMode:['auto','manual
 const EXT_NUM = {slideDuration:[5,86400],infoSlideDuration:[5,86400],latitude:[-90,90],longitude:[-180,180],
   hijriOffset:[-3,3],kasAwal:[-1e12,1e12],kasMasuk:[-1e12,1e12],kasKeluar:[-1e12,1e12]};
 const EXT_ARRAY = ['times','iq','offsets'];
-const extended = key => Object.hasOwn(EXT_TEXT,key)||Object.hasOwn(EXT_ENUM,key)||Object.hasOwn(EXT_NUM,key)||EXT_ARRAY.includes(key);
+const ramadanField = key => key === 'ramadanPlan';
+const extended = key => ramadanField(key)|| Object.hasOwn(EXT_TEXT,key)||Object.hasOwn(EXT_ENUM,key)||Object.hasOwn(EXT_NUM,key)||EXT_ARRAY.includes(key);
 function validExtended(key,val) {
+  if(ramadanField(key)) return globalThis.MasjidRamadanCore.parse(val)!==null;
   if(Object.hasOwn(EXT_TEXT,key)) {
     if(typeof val!=='string'||val.length>EXT_TEXT[key]||(key==='mosque'&&!val.trim())) return false;
     if(key==='youtube'||key==='backgroundUrl') {
@@ -55,10 +58,11 @@ function selectConfig(value, strict=false) {
     if (key === 'displayMode' && modes.includes(val)) out[key] = val;
     else if (key === 'frameStyle' && frames.includes(val)) out[key] = val;
     else if (Object.hasOwn(TEXT_FIELDS,key) && typeof val === 'string' && val.length <= TEXT_FIELDS[key]) out[key] = val;
-    else if (extended(key) && validExtended(key,val) && (strict || (value.configVersion===2 && (!fullInfoFields.has(key) || value.fullscreenVersion===1)))) out[key] = val;
+    else if (extended(key) && validExtended(key,val) && (strict || (value.configVersion===2 && (!fullInfoFields.has(key) || value.fullscreenVersion===1) && (!ramadanField(key) || value.ramadanVersion===1)))) out[key] = val;
     else if (!strict && key === 'configVersion' && val === 2) out.configVersion = 2;
     else if (!strict && key === 'videoVersion' && val === 1) out.videoVersion = 1;
     else if (!strict && key === 'signageVersion' && val === 1) out.signageVersion = 1;
+    else if (!strict && key === 'ramadanVersion' && val === 1) out.ramadanVersion = 1;
     else if (!strict && key === 'fullscreenVersion' && val === 1) out.fullscreenVersion = 1;
     else if (!strict && key === 'mosque' && typeof val === 'string') out.mosque = val.slice(0,200);
     else if (strict) throw new Error('Kolom tidak diizinkan atau terlalu panjang: ' + key);
@@ -244,7 +248,7 @@ export class MosqueRelay {
         state.config=config;
         state.lastSeen=Date.now();
         this.save(state);
-        return json({ok:true,pending:state.pending && ((Object.keys(state.pending.patch).some(extended) && config.configVersion!==2) || ((state.pending.patch.frameStyle==="serambi" || Object.keys(state.pending.patch).some(key=>signageFields.has(key))) && config.signageVersion!==1) || (Object.keys(state.pending.patch).some(key=>fullInfoFields.has(key)) && config.fullscreenVersion!==1)) ? null : state.pending});
+        return json({ok:true,pending:state.pending && ((Object.keys(state.pending.patch).some(extended) && config.configVersion!==2) || ((state.pending.patch.frameStyle==="serambi" || Object.keys(state.pending.patch).some(key=>signageFields.has(key))) && config.signageVersion!==1) || (Object.keys(state.pending.patch).some(key=>fullInfoFields.has(key)) && config.fullscreenVersion!==1) || (Object.keys(state.pending.patch).some(ramadanField) && config.ramadanVersion!==1)) ? null : state.pending});
       }
       if(endpoint==='/remote/state') return json({ok:true,config:state.config,lastSeen:state.lastSeen,
         pending:state.pending,applied:state.applied,online:Date.now()-state.lastSeen<45000});
@@ -256,6 +260,7 @@ export class MosqueRelay {
         if(!Object.keys(patch).length) return json({ok:false,error:'Tidak ada perubahan'},400);
         if(Object.hasOwn(patch,'frameStyle') && !frames.includes(state.config.frameStyle)) return json({ok:false,error:'Perbarui aplikasi TV untuk mengganti frame'},409);
         if((patch.frameStyle==='serambi' || Object.keys(patch).some(key=>signageFields.has(key))) && state.config.signageVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk frame Serambi'},409);
+        if(Object.keys(patch).some(ramadanField) && state.config.ramadanVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk Mode Ramadan'},409);
         if(Object.keys(patch).some(key=>fullInfoFields.has(key)) && state.config.fullscreenVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk slide layar penuh'},409);
         if((patch.frameStyle==='classic' || patch.displayMode==='video') && state.config.videoVersion!==1) return json({ok:false,error:'Perbarui aplikasi TV untuk frame biru dan video lokal'},409);
         const base=selectConfig(body.base,true);

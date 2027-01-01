@@ -14,7 +14,7 @@ function fixture(saved=null,{reject=false,frameStyle,online=true,networkError=fa
   let simulatedOnline=online, simulatedNetworkError=networkError;
   const nodes=new Map(), calls=[], listeners={};
   const get=id=>{
-    if(!nodes.has(id)) {const classes=new Set();nodes.set(id,{value:'',textContent:'',hidden:id==='onlinePanel'||id==='cloudConnBadge',disabled:false,style:{},classList:{toggle(c,on){on?classes.add(c):classes.delete(c);},contains(c){return classes.has(c);}},setAttribute(){},addEventListener(){}});}
+    if(!nodes.has(id)) {const classes=new Set();nodes.set(id,{value:'',textContent:'',hidden:id==='onlinePanel'||id==='cloudConnBadge',disabled:false,style:{},classList:{toggle(c,on){on?classes.add(c):classes.delete(c);},contains(c){return classes.has(c);}},setAttribute(){},removeAttribute(){},addEventListener(){},querySelectorAll(){return [];}});}
     return nodes.get(id);
   };
   const storage=new Map(), window={RemotCloud:{
@@ -255,4 +255,25 @@ test('lost redemption response recovers the same registered phone without LAN or
   assert.deepEqual(f.stored(),{base:BASE,secret:SECRET});
   assert.equal(f.calls.filter(c=>c.url.endsWith('/remote/redeem')).length,1);
   assert.equal(f.get('cloudTV').textContent,'TV online');
+});
+
+test('Ramadan editor loads its own plan and queues only its field, not regular settings',async()=>{
+ const f=fixture({base:BASE,secret:SECRET},{config:{configVersion:2,ramadanVersion:1,ramadanPlan:''}});
+ await settle();
+ await vm.runInContext("ramLoad('online')",f.ctx);
+ assert.equal(f.get('ram_online_form').hidden,false);
+ f.get('ram_online_enabled').checked=true;f.get('ram_online_start').value='2027-02-08';
+ f.get('ram_online_name').value='Ustadz Uji';f.get('ram_online_time0').value='04:12';
+ await vm.runInContext("ramSave('online')",f.ctx);
+ const u=f.calls.filter(c=>c.url.endsWith('/remote/update')).at(-1);
+ const body=JSON.parse(u.options.body);
+ assert.deepEqual(Object.keys(body.patch),['ramadanPlan']);assert.deepEqual(body.base,{ramadanPlan:''});
+ const plan=JSON.parse(body.patch.ramadanPlan);assert.equal(plan.enabled,true);assert.equal(plan.rows[0].name,'Ustadz Uji');assert.equal(plan.rows[0].times[0],'04:12');
+ assert.match(f.get('ram_online_status').textContent,/antrean/);
+});
+test('Ramadan editor refuses an older TV rather than writing unsupported fields',async()=>{
+ const f=fixture({base:BASE,secret:SECRET},{config:{configVersion:2}});
+ await settle();await vm.runInContext("ramLoad('online')",f.ctx);
+ assert.equal(f.get('ram_online_form').hidden,true);assert.match(f.get('ram_online_status').textContent,/Perbarui APK TV/);
+ assert.equal(f.calls.some(c=>c.url.endsWith('/remote/update')),false);
 });

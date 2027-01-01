@@ -221,6 +221,7 @@ class LocalServer(
     private val legacyConfigFile = File(activity.filesDir, "settings.json")
     private val photosDir = File(activity.filesDir, "photos").apply { mkdirs() }
     private val videos = LocalVideoStore(activity.filesDir)
+    private val ramadanMedia = RamadanMedia(activity.filesDir)
     private val prefs = activity.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun getOrCreatePairingPin(): String {
@@ -287,6 +288,7 @@ class LocalServer(
     private fun defaultConfig(): JSONObject {
         return JSONObject().apply {
             put("displayMode", "background")
+            put("ramadanPlan", "")
             put("frameStyle", "classic")
             put("infoSlideDuration", 12)
             put("infoLayout", "panel")
@@ -352,6 +354,7 @@ class LocalServer(
         if (base.optString("infoLayout") !in setOf("panel", "fullscreen")) base.put("infoLayout", "panel")
         base.put("serverPhotos", listPhotosJson())
         base.put("serverVideos", videos.list())
+        base.put("ramadanVersion", 1)
         base.put("videoVersion", 1)
         base.put("signageVersion", 1)
         base.put("fullscreenVersion", 1)
@@ -365,6 +368,7 @@ class LocalServer(
         val keys = incoming.keys()
         while (keys.hasNext()) {
             val k = keys.next()
+            if (k == "ramadanPlan") require(RamadanPlan.valid(incoming.opt(k))) { "Jadwal Ramadan tidak valid" }
             if (k == "frameStyle") {
                 require(incoming.opt(k) is String && incoming.optString(k) in setOf("modern", "panorama", "left", "right", "heritage", "digital", "classic", "serambi")) { "Frame tidak valid" }
             }
@@ -376,7 +380,7 @@ class LocalServer(
                 require(incoming.opt(k) is String && (qr.isEmpty() || (qr.length <= 550000 &&
                     qr.matches(Regex("data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}"))))) { "Format QRIS tidak valid" }
             }
-            if (k !in setOf("serverPhotos", "serverVideos", "videoVersion", "signageVersion", "fullscreenVersion")) {
+            if (k !in setOf("serverPhotos", "serverVideos", "videoVersion", "signageVersion", "fullscreenVersion", "ramadanVersion")) {
                 current.put(k, incoming.get(k))
             }
         }
@@ -389,6 +393,7 @@ class LocalServer(
         current.remove("videoVersion")
         current.remove("signageVersion")
         current.remove("fullscreenVersion")
+        current.remove("ramadanVersion")
         val atomicFile = android.util.AtomicFile(configFile)
         val stream = atomicFile.startWrite()
         try {
@@ -400,6 +405,7 @@ class LocalServer(
         }
         current.put("serverPhotos", listPhotosJson())
         current.put("serverVideos", videos.list())
+        current.put("ramadanVersion", 1)
         current.put("videoVersion", 1)
         current.put("signageVersion", 1)
         current.put("fullscreenVersion", 1)
@@ -417,9 +423,10 @@ class LocalServer(
         "kasAwal" to (-1e12..1e12), "kasMasuk" to (-1e12..1e12), "kasKeluar" to (-1e12..1e12))
     private val cloudArrays = setOf("times", "iq", "offsets")
     private fun extendedCloudField(field: String): Boolean = field in cloudTextLimits || field in cloudNumberRanges ||
-        field in cloudArrays || field in setOf("scheduleMode", "fridayMode", "timezone", "infoLayout")
+        field == "ramadanPlan" || field in cloudArrays || field in setOf("scheduleMode", "fridayMode", "timezone", "infoLayout")
 
     private fun validCloudValue(field: String, value: Any?): Boolean {
+        if (field == "ramadanPlan") return RamadanPlan.valid(value)
         if (field in cloudTextLimits) {
             if (value !is String || value.length > cloudTextLimits.getValue(field)) return false
             if (field == "mosque" && value.isBlank()) return false
@@ -461,7 +468,7 @@ class LocalServer(
     @Synchronized
     fun cloudSnapshot(fields: Set<String>): JSONObject {
         val config = readConfig()
-        val result = JSONObject().put("mosque", config.optString("mosque")).put("videoVersion", 1).put("signageVersion", 1).put("fullscreenVersion", 1).put("configVersion", 2)
+        val result = JSONObject().put("mosque", config.optString("mosque")).put("videoVersion", 1).put("signageVersion", 1).put("fullscreenVersion", 1).put("configVersion", 2).put("ramadanVersion", 1)
         fields.forEach { field ->
             val value: Any = when {
                 field in cloudNumberRanges || field == "timezone" -> config.optDouble(field)
@@ -487,6 +494,15 @@ class LocalServer(
             writeConfig(clean)
             onStateChanged(if (clean.has("refreshNonce")) "reload" else "config")
         }
+    }
+
+    @Synchronized
+    private fun saveRamadanPlan(base: String, plan: String): Boolean {
+        require(RamadanPlan.valid(plan))
+        if (readConfig().optString("ramadanPlan") != base) return false
+        writeConfig(JSONObject().put("ramadanPlan", plan))
+        onStateChanged("config")
+        return true
     }
 
     private fun listPhotosJson(): JSONArray {
@@ -565,6 +581,39 @@ class LocalServer(
                 }
             } catch (e: Exception) {
                 jsonResponse(Response.Status.BAD_REQUEST, """{"ok":false,"error":"${e.message}"}""")
+            }
+        }
+
+        // Seasonal editing and images use the existing PIN, but a separate storage namespace.
+        if (uri == "/api/ramadan/plan" || uri == "/api/ramadan/photo" || uri.startsWith("/ramadan-media/")) {
+            if (!isAuthorized(session)) return jsonResponse(Response.Status.UNAUTHORIZED, """{"ok":false,"error":"PIN Pairing diperlukan"}""")
+            return try {
+                when {
+                    uri == "/api/ramadan/plan" && method == Method.POST -> {
+                        require((session.headers["content-length"]?.toLongOrNull() ?: 0L) in 1..100000)
+                        val body = parseJsonBody(session)
+                        require(body.opt("base") is String && body.opt("plan") is String)
+                        if (!saveRamadanPlan(body.getString("base"), body.getString("plan")))
+                            jsonResponse(Response.Status.CONFLICT, """{"ok":false,"error":"Jadwal TV berubah; muat ulang"}""")
+                        else jsonResponse(Response.Status.OK, """{"ok":true}""")
+                    }
+                    uri == "/api/ramadan/photo" && method == Method.POST -> {
+                        require((session.headers["content-length"]?.toLongOrNull() ?: 0L) in 1..500000)
+                        val id = ramadanMedia.upload(parseJsonBody(session).getString("dataUrl"))
+                        jsonResponse(Response.Status.OK, JSONObject().put("ok", true).put("id", id).toString())
+                    }
+                    uri.startsWith("/ramadan-media/") && method == Method.GET -> {
+                        val image = ramadanMedia.find(uri.removePrefix("/ramadan-media/"))
+                        if (image == null) newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "Foto tidak ditemukan")
+                        else newChunkedResponse(Response.Status.OK, "image/jpeg", image.inputStream()).apply {
+                            addHeader("Cache-Control", "private, max-age=3600")
+                            addHeader("X-Content-Type-Options", "nosniff")
+                        }
+                    }
+                    else -> jsonResponse(Response.Status.NOT_FOUND, """{"ok":false}""")
+                }
+            } catch (_: Exception) {
+                jsonResponse(Response.Status.BAD_REQUEST, """{"ok":false,"error":"Data Ramadan tidak valid atau penyimpanan penuh"}""")
             }
         }
 

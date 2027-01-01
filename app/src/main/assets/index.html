@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="frame-enhancements.css">
   <link rel="stylesheet" href="serambi.css">
   <link rel="stylesheet" href="full-info.css">
+  <link rel="stylesheet" href="ramadan.css">
 </head>
 <body>
   <main id="screen">
@@ -75,6 +76,17 @@
       <div class="video-stage" id="videoStage" hidden>
         <video id="localVideo" preload="metadata" muted playsinline></video>
       </div>
+    </section>
+
+    <section id="ramadanStage" hidden aria-label="Mode Ramadan">
+      <header class="ram-header">
+        <button type="button" id="ramadanAdminBtn" class="ram-mosque" title="Buka pengaturan masjid">
+          <span class="ram-eyebrow">Marhaban ya Ramadan</span><strong id="ramadanName"></strong><span id="ramadanDate"></span>
+        </button>
+        <strong id="ramadanClock">00:00:00</strong>
+      </header>
+      <div id="ramadanContent"></div>
+      <footer id="ramadanCountdown" hidden><span id="ramadanNext"></span><strong id="ramadanRemaining"></strong></footer>
     </section>
 
     <div id="serambiCountdown" class="serambi-countdown" hidden>
@@ -473,6 +485,8 @@
   </section>
 
   <script src="local-video.js"></script>
+  <script src="ramadan-core.js"></script>
+  <script src="ramadan-display.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

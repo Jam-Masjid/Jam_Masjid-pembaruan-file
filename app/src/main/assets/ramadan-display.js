@@ -22,7 +22,7 @@
         t.splice(3,0,getDhuha?getDhuha(d,t[2]):'—');
         rows.push('<tr'+(j===today?' class="ram-today" aria-current="date"':'')+'><th scope="row">'+(j+1)+'</th><td class="ram-day-date" title="'+esc(core.dateKey(d))+'">'+esc(dayNames[d.getDay()]+' '+dateLabel(d))+'</td>'+t.map((v,k)=>'<td'+([0,6].includes(k)?' class="ram-emphasis"':'')+'>'+esc(v)+'</td>').join('')+'</tr>');
       }
-      return '<table aria-label="Jadwal Ramadan hari '+(from+1)+' sampai '+to+'"><colgroup><col class="ram-col-day"><col class="ram-col-date"><col span="9"></colgroup><thead><tr><th scope="col">Ram.</th><th scope="col">Hari / Tgl</th>'+headings.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+      return '<table aria-label="Jadwal Ramadan hari '+(from+1)+' sampai '+to+'"><colgroup><col class="ram-col-day"><col class="ram-col-date"><col span="9"></colgroup><thead><tr><th scope="col" aria-label="Hari Ramadan" title="Hari Ramadan">Ke</th><th scope="col">Hari / Tgl</th>'+headings.map(x=>'<th scope="col" title="'+esc(x)+'">'+esc(x==='Tarawih'?'Tarw.':x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
     };
     const half=Math.ceil(p.days/2);
     const source=cfg.scheduleMode==='auto'?'Hisab otomatis sesuai lokasi dan koreksi TV':'Mengikuti jadwal manual TV';
